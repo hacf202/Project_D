@@ -1,0 +1,21 @@
+{
+    "separate_parts":  {
+                           "hammer":  "Blacksmith_hammer.png (32x32, groundY=29)"
+                       },
+    "name":  "Blacksmith",
+    "animations":  {
+                       "idle":  {
+                                    "row":  0,
+                                    "loop":  true,
+                                    "frames":  4,
+                                    "fps":  5
+                                }
+                   },
+    "ground_y":  29,
+    "description":  "Outlineless 32x32 Blacksmith NPC with thick beard, leather apron, gold buckle and forging hammer (Ground Y=29)",
+    "recommended_scale":  6,
+    "cell_size_px":  [
+                         32,
+                         32
+                     ]
+}

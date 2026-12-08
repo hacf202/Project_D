@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using TMPro;
+using Project_D.Core;
 using Project_D.Player;
 using Project_D.Dungeon.Run;
 
@@ -9,7 +11,9 @@ namespace Project_D.Dungeon.Interactions
     {
         RestSite,       // Lửa trại hồi máu (Miễn phí 30% hoặc Souls 100%)
         Shop,           // Cửa hàng mua vật phẩm bằng Souls
-        BuffReward      // Bệ thờ nhận buff nâng cấp
+        BuffReward,     // Bệ thờ nhận buff nâng cấp
+        BlacksmithShop, // NPC Thợ rèn ở Lobby (mua trang bị bằng Gold)
+        DungeonGate     // Cánh cổng ở Lobby để tiến vào hầm ngục
     }
 
     [RequireComponent(typeof(Collider2D))]
@@ -19,6 +23,7 @@ namespace Project_D.Dungeon.Interactions
         [SerializeField] private InteractionType _type = InteractionType.RestSite;
         [SerializeField] private string _promptText = "Chạm để tương tác";
         [SerializeField] private bool _oneTimeUse = true;
+        [SerializeField] private string _targetSceneName = "SampleScene";
 
         [Header("Visual Prompt")]
         [SerializeField] private GameObject _promptBubble;
@@ -77,6 +82,7 @@ namespace Project_D.Dungeon.Interactions
         private void Update()
         {
             if (!_isPlayerInRange || _isUsed) return;
+            if (PanelQueueManager.HasInstance && PanelQueueManager.Instance.IsPaused) return;
 
             // Nhấn phím E hoặc Space trên bàn phím
             bool keyPressed = false;
@@ -168,6 +174,50 @@ namespace Project_D.Dungeon.Interactions
                         OnInteractionCompleted();
                     }
                     break;
+
+                case InteractionType.BlacksmithShop:
+                    if (Project_D.UI.BlacksmithShopUI.Instance != null)
+                    {
+                        Project_D.UI.BlacksmithShopUI.Instance.OpenShop(OnInteractionCompleted);
+                    }
+                    else
+                    {
+                        Debug.LogWarning("[InteractionPoint] Không tìm thấy BlacksmithShopUI trong Scene!");
+                    }
+                    break;
+
+                case InteractionType.DungeonGate:
+                    EnterDungeonScene();
+                    break;
+            }
+        }
+
+        private void EnterDungeonScene()
+        {
+            if (string.IsNullOrWhiteSpace(_targetSceneName) || !Application.CanStreamedLevelBeLoaded(_targetSceneName))
+            {
+                Debug.LogError($"[InteractionPoint] Không thể tải Scene hầm ngục '{_targetSceneName}'. Hãy kiểm tra Build Settings!");
+                return;
+            }
+
+            if (PanelQueueManager.HasInstance)
+            {
+                PanelQueueManager.Instance.ForceResumeAll("EnterDungeonGate");
+            }
+            PlayerPrefs.Save();
+            Debug.Log($"<color=purple><b>[DUNGEON GATE]</b></color> Tiến vào hầm ngục ({_targetSceneName})...");
+            SceneManager.LoadScene(_targetSceneName);
+        }
+
+        public void Configure(InteractionType type, string promptText, bool oneTimeUse, string targetSceneName = "SampleScene")
+        {
+            _type = type;
+            _promptText = promptText;
+            _oneTimeUse = oneTimeUse;
+            _targetSceneName = targetSceneName;
+            if (_promptLabel != null)
+            {
+                _promptLabel.text = $"<color=#FFD700><b>[E]</b></color> {_promptText}";
             }
         }
 

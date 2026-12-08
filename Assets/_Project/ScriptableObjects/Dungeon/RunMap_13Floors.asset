@@ -22,7 +22,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     _nextNodeIds: 02000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 80, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 2
     _floorNumber: 2
     _branchName: 2
@@ -31,7 +31,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.3, g: 0.75, b: 1, a: 1}
     _nextNodeIds: 0300000004000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 320, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 3
     _floorNumber: 3
     _branchName: 3A
@@ -40,7 +40,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     _nextNodeIds: 0500000006000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 560, y: 295}
+    _editorPosition: {x: 0, y: 0}
   - _id: 4
     _floorNumber: 3
     _branchName: 3B
@@ -49,7 +49,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     _nextNodeIds: 0600000007000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 560, y: 405}
+    _editorPosition: {x: 0, y: 0}
   - _id: 5
     _floorNumber: 4
     _branchName: 4-Shop
@@ -58,7 +58,7 @@ MonoBehaviour:
     _nodeColor: {r: 1, g: 0.85, b: 0.2, a: 1}
     _nextNodeIds: 08000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 800, y: 240}
+    _editorPosition: {x: 0, y: 0}
   - _id: 6
     _floorNumber: 4
     _branchName: 4-Buff
@@ -67,7 +67,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.3, g: 0.75, b: 1, a: 1}
     _nextNodeIds: 0800000009000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 800, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 7
     _floorNumber: 4
     _branchName: 4-Rest
@@ -76,7 +76,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.2, g: 0.85, b: 0.35, a: 1}
     _nextNodeIds: 09000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 800, y: 460}
+    _editorPosition: {x: 0, y: 0}
   - _id: 8
     _floorNumber: 5
     _branchName: 5A
@@ -85,7 +85,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     _nextNodeIds: 0a0000000b000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 1040, y: 295}
+    _editorPosition: {x: 0, y: 0}
   - _id: 9
     _floorNumber: 5
     _branchName: 5B-Elite
@@ -94,7 +94,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.15, b: 0.5, a: 1}
     _nextNodeIds: 0a0000000b000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 1040, y: 405}
+    _editorPosition: {x: 0, y: 0}
   - _id: 10
     _floorNumber: 6
     _branchName: 6-Rest
@@ -103,7 +103,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.2, g: 0.85, b: 0.35, a: 1}
     _nextNodeIds: 0c000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 1280, y: 295}
+    _editorPosition: {x: 0, y: 0}
   - _id: 11
     _floorNumber: 6
     _branchName: 6-Shop
@@ -112,7 +112,7 @@ MonoBehaviour:
     _nodeColor: {r: 1, g: 0.85, b: 0.2, a: 1}
     _nextNodeIds: 0c000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 1280, y: 405}
+    _editorPosition: {x: 0, y: 0}
   - _id: 12
     _floorNumber: 7
     _branchName: 7-MiniBoss
@@ -121,7 +121,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.85, g: 0.2, b: 0.9, a: 1}
     _nextNodeIds: 0d000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 1520, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 13
     _floorNumber: 8
     _branchName: 8-BigBuff
@@ -130,7 +130,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.3, g: 0.75, b: 1, a: 1}
     _nextNodeIds: 0e0000000f000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 1760, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 14
     _floorNumber: 9
     _branchName: 9A
@@ -139,7 +139,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     _nextNodeIds: 1000000011000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2000, y: 295}
+    _editorPosition: {x: 0, y: 0}
   - _id: 15
     _floorNumber: 9
     _branchName: 9B-Elite
@@ -148,7 +148,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.15, b: 0.5, a: 1}
     _nextNodeIds: 1000000011000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2000, y: 405}
+    _editorPosition: {x: 0, y: 0}
   - _id: 16
     _floorNumber: 10
     _branchName: 10-Buff
@@ -157,7 +157,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.3, g: 0.75, b: 1, a: 1}
     _nextNodeIds: 1200000013000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2240, y: 295}
+    _editorPosition: {x: 0, y: 0}
   - _id: 17
     _floorNumber: 10
     _branchName: 10-Rest
@@ -166,7 +166,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.2, g: 0.85, b: 0.35, a: 1}
     _nextNodeIds: 1300000014000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2240, y: 405}
+    _editorPosition: {x: 0, y: 0}
   - _id: 18
     _floorNumber: 11
     _branchName: 11A
@@ -175,7 +175,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     _nextNodeIds: 15000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2480, y: 240}
+    _editorPosition: {x: 0, y: 0}
   - _id: 19
     _floorNumber: 11
     _branchName: 11B-Elite
@@ -184,7 +184,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.15, b: 0.5, a: 1}
     _nextNodeIds: 15000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2480, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 20
     _floorNumber: 11
     _branchName: 11C-Elite
@@ -193,7 +193,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.9, g: 0.15, b: 0.5, a: 1}
     _nextNodeIds: 15000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2480, y: 460}
+    _editorPosition: {x: 0, y: 0}
   - _id: 21
     _floorNumber: 12
     _branchName: 12-Rest
@@ -202,7 +202,7 @@ MonoBehaviour:
     _nodeColor: {r: 0.2, g: 0.85, b: 0.35, a: 1}
     _nextNodeIds: 16000000
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2720, y: 350}
+    _editorPosition: {x: 0, y: 0}
   - _id: 22
     _floorNumber: 13
     _branchName: 13-BOSS
@@ -211,4 +211,4 @@ MonoBehaviour:
     _nodeColor: {r: 1, g: 0.2, b: 0.1, a: 1}
     _nextNodeIds: 
     _customRoomPrefab: {fileID: 0}
-    _editorPosition: {x: 2960, y: 350}
+    _editorPosition: {x: 0, y: 0}

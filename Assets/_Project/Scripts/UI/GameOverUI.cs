@@ -21,6 +21,8 @@ namespace Project_D.UI
 
         [Header("Button References")]
         [SerializeField] private Button _restartButton;
+        [SerializeField] private Button _returnLobbyButton;
+        [SerializeField] private string _lobbySceneName = "Lobby";
 
         private void Awake()
         {
@@ -36,6 +38,12 @@ namespace Project_D.UI
             {
                 _restartButton.onClick.RemoveListener(OnRestartClicked);
                 _restartButton.onClick.AddListener(OnRestartClicked);
+            }
+
+            if (_returnLobbyButton != null)
+            {
+                _returnLobbyButton.onClick.RemoveListener(OnReturnLobbyClicked);
+                _returnLobbyButton.onClick.AddListener(OnReturnLobbyClicked);
             }
         }
 
@@ -113,6 +121,22 @@ namespace Project_D.UI
 
             Debug.Log("<color=green>[GAME RESTART]</color> Đang tải lại trận đấu mới...");
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        // Bấm nút "Về Lobby"
+        public void OnReturnLobbyClicked()
+        {
+            Project_D.Core.PanelQueueManager.Instance.ForceResumeAll("GameOverReturnLobby");
+
+            if (!string.IsNullOrWhiteSpace(_lobbySceneName) && Application.CanStreamedLevelBeLoaded(_lobbySceneName))
+            {
+                Debug.Log($"<color=cyan>[GAME OVER -> LOBBY]</color> Quay về Lobby ({_lobbySceneName})...");
+                SceneManager.LoadScene(_lobbySceneName);
+            }
+            else
+            {
+                Debug.LogWarning($"[GameOverUI] Không tìm thấy Scene '{_lobbySceneName}' trong Build Settings.");
+            }
         }
     }
 }

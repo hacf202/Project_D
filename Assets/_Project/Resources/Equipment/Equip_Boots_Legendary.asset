@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7208a2305ecc26f418d21148255cf6e7, type: 3}
+  m_Name: Equip_Boots_Legendary
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Meta.EquipmentDataSO
+  _itemId: equip_boots_legendary
+  _displayName: "Gi\xE0y Ho\xE0ng Kim"
+  _description: "Chi\u1EBFn \u1EE7ng ho\xE0ng kim l\u01B0\u1EDBt gi\xF3 th\u1EA7n
+    t\u1ED1c."
+  _slot: 2
+  _rarity: 3
+  _icon: {fileID: 21300000, guid: 37312064d8de11440b1190c64fc48ad1, type: 3}
+  _priceGold: 500
+  _requiredPreviousItemId: equip_boots_epic
+  _flatDamageBonus: 0
+  _maxHealthPercentBonus: 0
+  _moveSpeedPercentBonus: 0.6

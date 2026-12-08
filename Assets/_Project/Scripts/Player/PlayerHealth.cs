@@ -234,6 +234,25 @@ namespace Project_D.Player
             OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
         }
 
+        // Đồng bộ lại máu tối đa khi mặc hoặc tháo trang bị (tăng hoặc giảm MaxHealth)
+        public void SyncMaxHealthFromStats(int previousMaxHealth)
+        {
+            int newMax = MaxHealth;
+            int delta = newMax - previousMaxHealth;
+            _runtimeMaxHealth = newMax;
+
+            if (delta > 0 && IsAlive)
+            {
+                _currentHealth = Mathf.Min(_runtimeMaxHealth, _currentHealth + delta);
+            }
+            else if (_currentHealth > _runtimeMaxHealth)
+            {
+                _currentHealth = Mathf.Max(IsAlive ? 1 : 0, _runtimeMaxHealth);
+            }
+
+            OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
+        }
+
         // Mở rộng máu tối đa (Tương thích ngược nếu các script bên ngoài gọi trực tiếp)
         public void IncreaseMaxHealth(int amount, bool healEquivalent = true)
         {

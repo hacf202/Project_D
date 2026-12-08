@@ -19,8 +19,10 @@ namespace Project_D.Dungeon.UI
         [SerializeField] private TMP_Text _timeSummaryText;
         [SerializeField] private TMP_Text _levelSummaryText;
         [SerializeField] private TMP_Text _soulsSummaryText;
+        [SerializeField] private TMP_Text _goldRewardSummaryText;
 
-        [Header("Buttons")]
+        [Header("Navigation & Buttons")]
+        [SerializeField] private string _lobbySceneName = "Lobby";
         [SerializeField] private Button _restartRunButton;
 
         private void Awake()
@@ -78,11 +80,20 @@ namespace Project_D.Dungeon.UI
                 _levelSummaryText.text = $"Cấp Độ: Cấp {level}";
             }
 
-            // 3. Tổng số Souls
+            // 3. Tổng số Souls & Thưởng Gold
             int souls = RunManager.Instance != null ? RunManager.Instance.CurrentSouls : 0;
+            int goldReward = RunManager.Instance != null ? RunManager.Instance.DungeonClearGoldReward : 100;
             if (_soulsSummaryText != null)
             {
                 _soulsSummaryText.text = $"Linh Hồn Thu Thập: {souls} Souls";
+            }
+            if (_goldRewardSummaryText != null)
+            {
+                _goldRewardSummaryText.text = $"Phần Thưởng: +{goldReward} Gold Coin";
+            }
+            else if (_soulsSummaryText != null)
+            {
+                _soulsSummaryText.text = $"Linh Hồn: {souls} Souls | Thưởng: +{goldReward} Gold";
             }
 
             Debug.Log("<color=gold><b>[VICTORY POPUP]</b></color> Hiển thị bảng vinh danh chiến thắng Run 13 tầng!");
@@ -90,11 +101,19 @@ namespace Project_D.Dungeon.UI
 
         private void OnRestartRunClicked()
         {
-            // BẮT BUỘC khôi phục timeScale = 1 trước khi load lại Scene
-            Project_D.Core.PanelQueueManager.Instance.ForceResumeAll("RestartRunClicked");
+            // BẮT BUỘC khôi phục timeScale = 1 trước khi chuyển Scene
+            Project_D.Core.PanelQueueManager.Instance.ForceResumeAll("VictoryReturnLobby");
 
-            Debug.Log("<color=green>[NEW RUN]</color> Tải lại Scene để bắt đầu lượt chơi 13 tầng mới...");
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (!string.IsNullOrWhiteSpace(_lobbySceneName) && Application.CanStreamedLevelBeLoaded(_lobbySceneName))
+            {
+                Debug.Log($"<color=green>[VICTORY -> LOBBY]</color> Quay về Lobby ({_lobbySceneName})...");
+                SceneManager.LoadScene(_lobbySceneName);
+            }
+            else
+            {
+                Debug.LogWarning($"[VictoryUI] Không tìm thấy Scene '{_lobbySceneName}' trong Build Settings, tải lại Scene hiện tại.");
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
         }
 
         private void ShowPanel()

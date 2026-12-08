@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Project_D.Meta;
 
 namespace Project_D.Dungeon.Run
 {
@@ -10,12 +11,14 @@ namespace Project_D.Dungeon.Run
 
         [Header("Run Configuration")]
         [SerializeField] private RunMapConfigSO _mapConfig;
+        [SerializeField] private int _dungeonClearGoldReward = 100;
 
         [Header("Run State (Runtime)")]
         [SerializeField] private int _currentFloor = 1;
         [SerializeField] private int _currentSouls = 0;
         private RunNodeData _currentNode;
         private bool _isRunActive = false;
+        private bool _hasGrantedClearReward = false;
 
         // Observer Pattern Events
         public static event Action<int, RunNodeData> OnFloorChanged; // currentFloor, currentNode
@@ -28,6 +31,7 @@ namespace Project_D.Dungeon.Run
         public RunNodeData CurrentNode => _currentNode;
         public RunMapConfigSO MapConfig => _mapConfig;
         public bool IsRunActive => _isRunActive;
+        public int DungeonClearGoldReward => _dungeonClearGoldReward;
 
         private void Awake()
         {
@@ -55,6 +59,7 @@ namespace Project_D.Dungeon.Run
         public void StartNewRun()
         {
             _isRunActive = true;
+            _hasGrantedClearReward = false;
             _currentSouls = 0;
 
             if (_mapConfig != null)
@@ -130,7 +135,14 @@ namespace Project_D.Dungeon.Run
         public void CompleteRun()
         {
             _isRunActive = false;
-            Debug.Log("<color=gold><b>🏆 [RUN COMPLETED - VICTORY!]</b></color> Chúc mừng! Bạn đã hoàn thành xuất sắc 13 Tầng Hầm Ngục!");
+
+            if (!_hasGrantedClearReward && _dungeonClearGoldReward > 0 && MetaProgressionManager.Instance != null)
+            {
+                _hasGrantedClearReward = true;
+                MetaProgressionManager.Instance.AddGold(_dungeonClearGoldReward);
+            }
+
+            Debug.Log($"<color=gold><b>[RUN COMPLETED - VICTORY!]</b></color> Hoàn thành hầm ngục! Thưởng +{_dungeonClearGoldReward} Gold Coin!");
             OnRunCompleted?.Invoke();
         }
 

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7208a2305ecc26f418d21148255cf6e7, type: 3}
+  m_Name: Equip_Sword_Legendary
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Meta.EquipmentDataSO
+  _itemId: equip_sword_legendary
+  _displayName: "Ki\u1EBFm Ho\xE0ng Kim"
+  _description: "Th\xE1nh ki\u1EBFm ho\xE0ng kim ch\xE9m tan m\u1ECDi t\u1EA7ng ng\u1EE5c."
+  _slot: 0
+  _rarity: 3
+  _icon: {fileID: 21300000, guid: 524f04431d54309479bb2ea86377413f, type: 3}
+  _priceGold: 500
+  _requiredPreviousItemId: equip_sword_epic
+  _flatDamageBonus: 50
+  _maxHealthPercentBonus: 0
+  _moveSpeedPercentBonus: 0

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7208a2305ecc26f418d21148255cf6e7, type: 3}
+  m_Name: Equip_Sword_Common
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Meta.EquipmentDataSO
+  _itemId: equip_sword_common
+  _displayName: "Ki\u1EBFm Th\xE9p"
+  _description: "Thanh ki\u1EBFm th\xE9p r\xE8n chu\u1EA9n c\u1EE7a th\u1EE3 r\xE8n."
+  _slot: 0
+  _rarity: 0
+  _icon: {fileID: 21300000, guid: bcb9d2ef3036929429f0df828ccb792e, type: 3}
+  _priceGold: 50
+  _requiredPreviousItemId: 
+  _flatDamageBonus: 5
+  _maxHealthPercentBonus: 0
+  _moveSpeedPercentBonus: 0

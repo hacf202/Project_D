@@ -1,0 +1,14 @@
+{
+    "name":  "GoldCoin",
+    "animations":  {
+
+                   },
+    "ground_y":  null,
+    "description":  "Outlineless 32x32 3/4 angled Gold Coin currency icon with embossed diamond emblem (static, no animation)",
+    "recommended_scale":  6,
+    "static_icon":  "GoldCoin_icon.png",
+    "cell_size_px":  [
+                         32,
+                         32
+                     ]
+}

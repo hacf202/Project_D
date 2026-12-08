@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f31bf45db053cc14fbc97df899a51908, type: 3}
+  m_Name: EquipmentDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Meta.EquipmentDatabaseSO
+  _items:
+  - {fileID: 11400000, guid: b537597cae988984bb847ce5f8648eff, type: 2}
+  - {fileID: 11400000, guid: cf912438f7845ea4caaca5e77931accd, type: 2}
+  - {fileID: 11400000, guid: 5976cb72e059e594c88ce90126e6fe91, type: 2}
+  - {fileID: 11400000, guid: dd35125082d06de43a2f603f7dea61e3, type: 2}
+  - {fileID: 11400000, guid: a13d8f775d24e944299cf249c5c4f2e8, type: 2}
+  - {fileID: 11400000, guid: 50aee61db4761a3448819918efe2f694, type: 2}
+  - {fileID: 11400000, guid: fbb192a66f756e540be3f86675f54966, type: 2}
+  - {fileID: 11400000, guid: a45acd233d371434789a1c9ba23925dc, type: 2}
+  - {fileID: 11400000, guid: e31b4a36d3fa84f4f8680010fb2d4c5f, type: 2}
+  - {fileID: 11400000, guid: 06a067e5b33e6e54b9ffcd502a76ab5d, type: 2}
+  - {fileID: 11400000, guid: 64af729d1272edf41ba5df493a12b39f, type: 2}
+  - {fileID: 11400000, guid: ae901e4e8b4c9db4e9005fd806a66166, type: 2}

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using Project_D.Combat;
+using Project_D.Meta;
 using Project_D.Player.Data;
 
 namespace Project_D.Player
@@ -28,6 +29,11 @@ namespace Project_D.Player
         [SerializeField] private float _pickupRadiusBonus = 0f;       // Tăng cự ly hút nam châm
         [SerializeField] private float _healthRegenBonus = 0f;        // Hồi máu theo thời gian cộng thêm (HP/s)
 
+        [Header("Equipment Modifiers (Tự Động Đồng Bộ Từ MetaProgressionManager)")]
+        [SerializeField] private int _equipmentDamageBonus = 0;
+        [SerializeField] private float _equipmentHealthPercentBonus = 0f;
+        [SerializeField] private float _equipmentMoveSpeedPercentBonus = 0f;
+
         private PlayerHealth _playerHealth;
 
         // Observer Pattern: UI Thanh Exp và Bảng Level Up lắng nghe
@@ -52,12 +58,12 @@ namespace Project_D.Player
         public int CurrentExp => _currentExp;
         public int ExpToNextLevel => _expToNextLevel;
 
-        // --- Effective Stats (Base + Modifiers) ---
-        public int MaxHealth => BaseMaxHealth + _maxHealthBonus;
-        public float MoveSpeed => BaseMoveSpeed * _moveSpeedModifier;
+        // --- Effective Stats (Base + Run Modifiers + Equipment Modifiers) ---
+        public int MaxHealth => Mathf.RoundToInt((BaseMaxHealth + _maxHealthBonus) * (1f + _equipmentHealthPercentBonus));
+        public float MoveSpeed => BaseMoveSpeed * Mathf.Max(0.1f, _moveSpeedModifier + _equipmentMoveSpeedPercentBonus);
         public float PickupRadius => BasePickupRadius + _pickupRadiusBonus;
         public float FireRateModifier => BaseFireRateModifier * _fireRateModifier;
-        public int DamageBonus => BaseDamageBonus + _damageBonus;
+        public int DamageBonus => BaseDamageBonus + _damageBonus + _equipmentDamageBonus;
         public int ProjectilesBonus => BaseProjectilesBonus + _projectilesBonus;
         public float HealthRegen => BaseHealthRegen + _healthRegenBonus;
 
@@ -91,10 +97,13 @@ namespace Project_D.Player
             Instance = this;
 
             AutoWireComponents();
+            SyncEquipmentBonuses(notifyHealth: false);
         }
 
         private void Start()
         {
+            SyncEquipmentBonuses(notifyHealth: true);
+
             // Cập nhật bán kính hút ban đầu cho PlayerMagnet nếu có
             var magnet = GetComponentInChildren<PlayerMagnet>();
             if (magnet != null)
@@ -110,12 +119,43 @@ namespace Project_D.Player
         {
             // Lắng nghe sự kiện nhặt ngọc kinh nghiệm từ ExpGem
             ExpGem.OnExpCollected += HandleExpCollected;
+            MetaProgressionManager.OnEquipmentChanged += HandleEquipmentChanged;
         }
 
         private void OnDisable()
         {
             // BẮT BUỘC hủy đăng ký để tránh rò rỉ bộ nhớ (Memory Leak)
             ExpGem.OnExpCollected -= HandleExpCollected;
+            MetaProgressionManager.OnEquipmentChanged -= HandleEquipmentChanged;
+        }
+
+        private void HandleEquipmentChanged()
+        {
+            SyncEquipmentBonuses(notifyHealth: true);
+        }
+
+        public void SyncEquipmentBonuses(bool notifyHealth = true)
+        {
+            int previousMaxHealth = MaxHealth;
+
+            var meta = MetaProgressionManager.Instance;
+            if (meta != null)
+            {
+                _equipmentDamageBonus = meta.GetTotalDamageBonus();
+                _equipmentHealthPercentBonus = meta.GetTotalMaxHealthPercent();
+                _equipmentMoveSpeedPercentBonus = meta.GetTotalMoveSpeedPercent();
+            }
+            else
+            {
+                _equipmentDamageBonus = 0;
+                _equipmentHealthPercentBonus = 0f;
+                _equipmentMoveSpeedPercentBonus = 0f;
+            }
+
+            if (notifyHealth && _playerHealth != null)
+            {
+                _playerHealth.SyncMaxHealthFromStats(previousMaxHealth);
+            }
         }
 
         private void HandleExpCollected(int amount)

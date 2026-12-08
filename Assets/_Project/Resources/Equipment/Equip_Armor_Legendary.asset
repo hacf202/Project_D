@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7208a2305ecc26f418d21148255cf6e7, type: 3}
+  m_Name: Equip_Armor_Legendary
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Meta.EquipmentDataSO
+  _itemId: equip_armor_legendary
+  _displayName: "Gi\xE1p Ho\xE0ng Kim"
+  _description: "Th\xE1nh gi\xE1p ho\xE0ng kim kh\u1EA3m ng\u1ECDc lam b\u1EA5t khu\u1EA5t."
+  _slot: 1
+  _rarity: 3
+  _icon: {fileID: 21300000, guid: 8ccbcec13f79fa1478c7fc07212fa759, type: 3}
+  _priceGold: 500
+  _requiredPreviousItemId: equip_armor_epic
+  _flatDamageBonus: 0
+  _maxHealthPercentBonus: 0.8
+  _moveSpeedPercentBonus: 0

@@ -16,8 +16,8 @@ namespace Project_D.UI
         private const string PREF_HIGH_QUALITY = "Setting_HighQuality";
 
         [Header("Scene Navigation")]
-        [Tooltip("Tên Scene màn chơi chính trong Build Settings")]
-        [SerializeField] private string _gameplaySceneName = "SampleScene";
+        [Tooltip("Tên Scene Lobby/màn chơi đích trong Build Settings")]
+        [SerializeField] private string _gameplaySceneName = "Lobby";
 
         [Header("Main Menu Buttons")]
         [SerializeField] private Button _playButton;

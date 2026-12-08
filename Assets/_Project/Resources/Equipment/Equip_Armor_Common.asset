@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7208a2305ecc26f418d21148255cf6e7, type: 3}
+  m_Name: Equip_Armor_Common
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Meta.EquipmentDataSO
+  _itemId: equip_armor_common
+  _displayName: "Gi\xE1p S\u1EAFt"
+  _description: "Gi\xE1p ng\u1EF1c s\u1EAFt c\u01A1 b\u1EA3n b\u1EA3o v\u1EC7 sinh
+    l\u1EF1c."
+  _slot: 1
+  _rarity: 0
+  _icon: {fileID: 21300000, guid: f1174e59e442a544c86312cba2b7e3cb, type: 3}
+  _priceGold: 50
+  _requiredPreviousItemId: 
+  _flatDamageBonus: 0
+  _maxHealthPercentBonus: 0.1
+  _moveSpeedPercentBonus: 0
