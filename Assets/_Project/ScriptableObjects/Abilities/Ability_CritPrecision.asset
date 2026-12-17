@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36a18fa8614944c42a652b637ffc9b09, type: 3}
+  m_Name: Ability_CritPrecision
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.Abilities.OnHitStatusAbilitySO
+  _abilityId: crit_precision
+  _displayName: "X\u1EA1 K\xEDch Chu\u1EA9n X\xE1c"
+  _description: "25% t\u1EF7 l\u1EC7 Ch\xED M\u1EA1ng (x1.75 s\xE1t th\u01B0\u01A1ng)
+    v\xE0 m\u1ED7i \u0111\xF2n th\u1EE9 3 thi\xEAu \u0111\u1ED1t m\u1EE5c ti\xEAu."
+  _icon: {fileID: 21300000, guid: ebde2d19dfccf27448a93c4628028d01, type: 3}
+  _cooldown: 0.1
+  _critChance: 0.25
+  _critMultiplier: 1.75
+  _everyNthHit: 3
+  _onHitEffects:
+  - _type: 3
+    _magnitude: 8
+    _duration: 2
+    _tickInterval: 0.5
+  _procSplashRadius: 0
+  _procSplashDamageRatio: 0
+  _procVfxPrefab: {fileID: 0}
+  _procVfxScale: 0.6

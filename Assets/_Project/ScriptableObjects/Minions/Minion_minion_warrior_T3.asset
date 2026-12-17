@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Minion_minion_warrior_T3
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Minions.MinionDataSO
   _id: warrior_t3
+  _companionLineId: warrior
   _minionName: "Hi\u1EC7p S\u0129 Ho\xE0ng Gia"
   _description: "\u0110\u1EA1i hi\u1EC7p s\u0129 d\u0169ng m\xE3nh, s\xE1t th\u01B0\u01A1ng
     uy l\u1EF1c."
   _class: 0
   _tier: 3
-  _icon: {fileID: 7302198511578260810, guid: eb99589025216ad47a5cfdecc8bfae6c, type: 3}
+  _icon: {fileID: -6060384343812548143, guid: 92df0133cb2739442a9636379b7cf16f, type: 3}
   _maxHealth: 550
   _attackDamage: 80
   _attackRange: 1.5
@@ -27,7 +28,15 @@ MonoBehaviour:
   _aggroRange: 8
   _knockbackForce: 1.5
   _attackMethod: 0
+  _sharedAttack: {fileID: 0}
   _projectilePrefab: {fileID: 0}
   _aoeRadius: 2
+  _attackVfxPrefab: {fileID: 699667311695531255, guid: 77964318be574bf40b0cbcad8e0ae458, type: 3}
+  _attackVfxScale: 0.48
+  _attackImpactDelay: 0.083
+  _passiveAbilities:
+  - {fileID: 11400000, guid: d618943b2fd60ec448ad12c4238c6dd3, type: 2}
+  - {fileID: 11400000, guid: 6b4057825ee438d4f831ab98a81de222, type: 2}
+  - {fileID: 11400000, guid: 9a67126a2529e9248951375f3d03d2c2, type: 2}
   _respawnDuration: 10
-  _prefab: {fileID: 6667036851169251973, guid: 54cc9cf8b699d3b4cb5ca51ebabdc4dc, type: 3}
+  _prefab: {fileID: 6667036851169251973, guid: d737e5df51008ab409be071ef1a45878, type: 3}

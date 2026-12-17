@@ -49,13 +49,13 @@ namespace Project_D.Meta
             }
             if (_maxHealthPercentBonus > 0f)
             {
-                parts.Add($"+{Mathf.RoundToInt(_maxHealthPercentBonus * 100f)}% Máu tối đa");
+                parts.Add($"+{Mathf.RoundToInt(_maxHealthPercentBonus * 100f)}% Máu");
             }
             if (_moveSpeedPercentBonus > 0f)
             {
-                parts.Add($"+{Mathf.RoundToInt(_moveSpeedPercentBonus * 100f)}% Tốc độ chạy");
+                parts.Add($"+{Mathf.RoundToInt(_moveSpeedPercentBonus * 100f)}% Tốc chạy");
             }
-            return parts.Count > 0 ? string.Join(" | ", parts) : "Không có chỉ số";
+            return parts.Count > 0 ? string.Join("  •  ", parts) : "Không cộng chỉ số";
         }
 
         public void Configure(

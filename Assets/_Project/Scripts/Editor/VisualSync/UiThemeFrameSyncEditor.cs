@@ -12,6 +12,9 @@ namespace Project_D.UI.Editor
     {
         public const string FRAMES_DIR = "Assets/_Project/Art/UI/Frames";
         public const string STATS_DIR = "Assets/_Project/Art/UI/Stats";
+        public const string UPGRADES_DIR = "Assets/_Project/Art/UI/Upgrades";
+        public const string ABILITIES_SO_DIR = "Assets/_Project/ScriptableObjects/Abilities";
+        public const string UPGRADES_SO_DIR = "Assets/_Project/ScriptableObjects/Upgrades";
 
         [MenuItem("Project_D/UI/Sync Pixel-Art UI Frames", false, 50)]
         public static void EnsureFramesImported()
@@ -19,6 +22,65 @@ namespace Project_D.UI.Editor
             ConfigureFolder(FRAMES_DIR, ResolveFrameBorder);
             ConfigureFolder(STATS_DIR, _ => Vector4.zero);
             AssetDatabase.Refresh();
+        }
+
+        [MenuItem("Project_D/UI/Sync & Assign Ability Icons", false, 52)]
+        public static void SyncAndAssignAbilityIcons()
+        {
+            ConfigureFolder(UPGRADES_DIR, _ => Vector4.zero);
+            AssetDatabase.Refresh();
+
+            int assignedCount = 0;
+
+            if (Directory.Exists(ABILITIES_SO_DIR))
+            {
+                string[] abilityAssets = Directory.GetFiles(ABILITIES_SO_DIR, "Ability_*.asset", SearchOption.TopDirectoryOnly);
+                for (int i = 0; i < abilityAssets.Length; i++)
+                {
+                    string assetPath = abilityAssets[i].Replace('\\', '/');
+                    string iconName = Path.GetFileNameWithoutExtension(assetPath) + ".png";
+                    Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{UPGRADES_DIR}/{iconName}");
+                    if (sprite != null && AssignIconProperty(assetPath, sprite))
+                    {
+                        assignedCount++;
+                    }
+                }
+            }
+
+            var cardMap = new (string cardFile, string iconFile)[]
+            {
+                ("card_ability_bloodlust_player.asset", "Ability_BloodlustHarvest.png"),
+                ("card_ability_guardian_shield.asset", "Ability_GuardianBarrier.png"),
+                ("card_ability_team_heal_minions.asset", "Ability_AlliedHealPulse.png"),
+            };
+
+            foreach (var (cardFile, iconFile) in cardMap)
+            {
+                string cardPath = $"{UPGRADES_SO_DIR}/{cardFile}";
+                Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{UPGRADES_DIR}/{iconFile}");
+                if (File.Exists(cardPath) && sprite != null && AssignIconProperty(cardPath, sprite))
+                {
+                    assignedCount++;
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[UiThemeFrameSync] Đã đồng bộ và gán icon cho {assignedCount} Ability/Upgrade assets.");
+        }
+
+        private static bool AssignIconProperty(string assetPath, Sprite sprite)
+        {
+            Object obj = AssetDatabase.LoadMainAssetAtPath(assetPath);
+            if (obj == null) return false;
+
+            var so = new SerializedObject(obj);
+            var prop = so.FindProperty("_icon");
+            if (prop == null) return false;
+
+            prop.objectReferenceValue = sprite;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(obj);
+            return true;
         }
 
         public static Sprite LoadFrameSprite(string fileName)
@@ -41,7 +103,7 @@ namespace Project_D.UI.Editor
         private static Vector4 ResolveFrameBorder(string fileName)
         {
             if (fileName.StartsWith("Ribbon_")) return new Vector4(12f, 8f, 12f, 8f);
-            if (fileName.StartsWith("HudBar_Fill_")) return new Vector4(4f, 4f, 4f, 4f);
+            if (fileName.StartsWith("HudBar_")) return new Vector4(4f, 4f, 4f, 4f);
             return new Vector4(8f, 8f, 8f, 8f);
         }
 

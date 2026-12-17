@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: Minion_minion_warrior_T2
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Minions.MinionDataSO
   _id: warrior_t2
+  _companionLineId: warrior
   _minionName: "Chi\u1EBFn Binh Gi\xE1p S\u1EAFt"
   _description: "L\xEDnh c\u1EADn chi\u1EBFn trung c\u1EA5p, gi\xE1p c\u1EE9ng c\xE1p."
   _class: 0
   _tier: 2
-  _icon: {fileID: 7302198511578260810, guid: eb99589025216ad47a5cfdecc8bfae6c, type: 3}
+  _icon: {fileID: 4045980006547773518, guid: 8accffc400134a64487b922be64fe196, type: 3}
   _maxHealth: 260
   _attackDamage: 35
   _attackRange: 1.3
@@ -26,7 +27,14 @@ MonoBehaviour:
   _aggroRange: 7
   _knockbackForce: 1.5
   _attackMethod: 0
+  _sharedAttack: {fileID: 0}
   _projectilePrefab: {fileID: 0}
   _aoeRadius: 2
+  _attackVfxPrefab: {fileID: 3256446911324777518, guid: ecac94261dddf3b458453ad4392c59f0, type: 3}
+  _attackVfxScale: 0.58
+  _attackImpactDelay: 0.04
+  _passiveAbilities:
+  - {fileID: 11400000, guid: d618943b2fd60ec448ad12c4238c6dd3, type: 2}
+  - {fileID: 11400000, guid: 6b4057825ee438d4f831ab98a81de222, type: 2}
   _respawnDuration: 10
-  _prefab: {fileID: 6667036851169251973, guid: 54cc9cf8b699d3b4cb5ca51ebabdc4dc, type: 3}
+  _prefab: {fileID: 6667036851169251973, guid: e4335fb2add83e24ca70436b2da2baa1, type: 3}

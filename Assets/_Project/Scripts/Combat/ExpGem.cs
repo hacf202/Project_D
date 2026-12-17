@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Project_D.Core;
 
@@ -20,7 +21,9 @@ namespace Project_D.Combat
         public static event Action<int> OnExpCollected;
 
         private static int _globalOrderCounter = 0;
+        private static readonly List<ExpGem> _activeGems = new List<ExpGem>();
 
+        private int _registryIndex = -1;
         private GameObject _prefabOrigin;
         private Transform _targetTransform;
         private SpriteRenderer _spriteRenderer;
@@ -50,17 +53,23 @@ namespace Project_D.Combat
 
         private void OnEnable()
         {
+            if (_registryIndex < 0)
+            {
+                _registryIndex = _activeGems.Count;
+                _activeGems.Add(this);
+            }
+
             _isAttracted = false;
             _isCollected = false;
             _targetTransform = null;
             _currentSpeed = _initialSpeed;
 
             // Xử lý triệt để lỗi chớp nháy (Z-fighting / Sorting Order Tie-break):
-            // 1. Phân tầng SortingOrder duy nhất (2 -> 51) nằm trên sàn nhà (Order 0) và dưới nhân vật (Order 5)
+            // Phân tầng SortingOrder cố định = 15 (cao hơn toàn bộ lớp tường 2..10 để EXP không bị tường che)
             _globalOrderCounter = (_globalOrderCounter + 1) % 500;
             if (_spriteRenderer != null)
             {
-                _spriteRenderer.sortingOrder = 2 + (_globalOrderCounter % 50);
+                _spriteRenderer.sortingOrder = 15;
             }
 
             // 2. Micro-Z depth phân lớp cố định: loại bỏ xung đột Depth Buffer của Camera
@@ -72,6 +81,39 @@ namespace Project_D.Combat
             if (_animator != null && _animator.isActiveAndEnabled)
             {
                 _animator.Play(0, -1, UnityEngine.Random.value);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_registryIndex >= 0 && _registryIndex < _activeGems.Count && _activeGems[_registryIndex] == this)
+            {
+                int lastIndex = _activeGems.Count - 1;
+                if (_registryIndex != lastIndex)
+                {
+                    ExpGem lastGem = _activeGems[lastIndex];
+                    _activeGems[_registryIndex] = lastGem;
+                    lastGem._registryIndex = _registryIndex;
+                }
+                _activeGems.RemoveAt(lastIndex);
+            }
+            _registryIndex = -1;
+        }
+
+        /// <summary>
+        /// Hút toàn bộ ngọc Exp đang hoạt động về phía mục tiêu mà không cần quét Scene.
+        /// </summary>
+        public static void AttractAllActive(Transform target)
+        {
+            if (target == null) return;
+
+            for (int i = _activeGems.Count - 1; i >= 0; i--)
+            {
+                ExpGem gem = _activeGems[i];
+                if (gem != null && gem.gameObject.activeInHierarchy)
+                {
+                    gem.StartAttract(target);
+                }
             }
         }
 

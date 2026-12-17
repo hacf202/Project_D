@@ -18,43 +18,133 @@ MonoBehaviour:
     Symbol: VS
     ThemeColor: {r: 0.9, g: 0.3, b: 0.3, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: 1031858110165446253, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    - {fileID: 838141885675408797, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    - {fileID: 7032454627814553125, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    - {fileID: 5972773820927669672, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    GateMistFrames:
+    - {fileID: -5781966974333659710, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
+    - {fileID: 3151996919664309248, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
+    - {fileID: -3904277543550126863, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
+    - {fileID: -4345373863983757617, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
   - NodeType: 1
     Title: "Th\u01B0\u1EDFng Kh\u1EDFi \u0110\u1EA7u"
     Symbol: GIFT
     ThemeColor: {r: 0.3, g: 0.8, b: 1, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: 1031858110165446253, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    - {fileID: 838141885675408797, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    - {fileID: 7032454627814553125, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    - {fileID: 5972773820927669672, guid: 5bbafeb30f0994b46823b6bfc8f33801, type: 3}
+    GateMistFrames:
+    - {fileID: -5781966974333659710, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
+    - {fileID: 3151996919664309248, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
+    - {fileID: -3904277543550126863, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
+    - {fileID: -4345373863983757617, guid: a40d809bb3e699b4e9e2722c2e7ae40e, type: 3}
   - NodeType: 2
     Title: Tinh Anh ELITE
     Symbol: ELITE
     ThemeColor: {r: 0.95, g: 0.15, b: 0.55, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: 3394987059790964533, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 306422699125808982, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 5130739074190492763, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 4717990579014737696, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    GateMistFrames:
+    - {fileID: 4156719867686893861, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: -7716722002895643590, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: 2967900495020636619, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: 1949248078453836204, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
   - NodeType: 3
     Title: MINI BOSS
     Symbol: M-BOSS
     ThemeColor: {r: 0.85, g: 0.2, b: 0.9, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: 3394987059790964533, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 306422699125808982, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 5130739074190492763, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 4717990579014737696, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    GateMistFrames:
+    - {fileID: 4156719867686893861, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: -7716722002895643590, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: 2967900495020636619, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: 1949248078453836204, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
   - NodeType: 4
     Title: "Th\u01B0\u1EDFng L\u1EDBn Mini Boss"
     Symbol: LOOT
     ThemeColor: {r: 1, g: 0.8, b: 0.1, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: -3240427716031391618, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: -90352113015281256, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: 8600388242940903863, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: -9211787208377477028, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    GateMistFrames:
+    - {fileID: 494165974168100907, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -3467998010463597003, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -3569434572966793686, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -8678637369055894834, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
   - NodeType: 5
     Title: "L\u1EEDa Tr\u1EA1i H\u1ED3i M\xE1u"
     Symbol: REST
     ThemeColor: {r: 0.2, g: 0.9, b: 0.35, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: -229057242217151502, guid: 581b8702e2c0055419927907a74009e8, type: 3}
+    - {fileID: 663671975287066808, guid: 581b8702e2c0055419927907a74009e8, type: 3}
+    - {fileID: 4261375566990447255, guid: 581b8702e2c0055419927907a74009e8, type: 3}
+    - {fileID: 1754333210656590684, guid: 581b8702e2c0055419927907a74009e8, type: 3}
+    GateMistFrames:
+    - {fileID: -5119759482906428816, guid: 6b75f001c3bfcf34a9701ce89ae5e057, type: 3}
+    - {fileID: -8244100252576279372, guid: 6b75f001c3bfcf34a9701ce89ae5e057, type: 3}
+    - {fileID: -3416550626763275587, guid: 6b75f001c3bfcf34a9701ce89ae5e057, type: 3}
+    - {fileID: 2490900478210906202, guid: 6b75f001c3bfcf34a9701ce89ae5e057, type: 3}
   - NodeType: 6
     Title: "C\u1EEDa H\xE0ng Th\u01B0\u01A1ng Nh\xE2n"
     Symbol: SHOP
     ThemeColor: {r: 1, g: 0.85, b: 0.2, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: -3240427716031391618, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: -90352113015281256, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: 8600388242940903863, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: -9211787208377477028, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    GateMistFrames:
+    - {fileID: 494165974168100907, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -3467998010463597003, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -3569434572966793686, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -8678637369055894834, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
   - NodeType: 7
     Title: "L\u1EF1a Ch\u1ECDn Buff"
     Symbol: BUFF
     ThemeColor: {r: 0.4, g: 0.7, b: 1, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: -3240427716031391618, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: -90352113015281256, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: 8600388242940903863, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    - {fileID: -9211787208377477028, guid: c01d02d89d5ac244dbea4c4c4feeaddd, type: 3}
+    GateMistFrames:
+    - {fileID: 494165974168100907, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -3467998010463597003, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -3569434572966793686, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
+    - {fileID: -8678637369055894834, guid: 37b8472c5e3c1c04dbe1a56f6a10a9af, type: 3}
   - NodeType: 8
     Title: "TR\xD9M CU\u1ED0I BOSS"
     Symbol: BOSS
     ThemeColor: {r: 1, g: 0.15, b: 0.1, a: 1}
     CustomIcon: {fileID: 0}
+    GateIdleFrames:
+    - {fileID: 3394987059790964533, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 306422699125808982, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 5130739074190492763, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    - {fileID: 4717990579014737696, guid: f97e453aab1eaec44ba95614ebd7ff13, type: 3}
+    GateMistFrames:
+    - {fileID: 4156719867686893861, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: -7716722002895643590, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: 2967900495020636619, guid: c5dcc88ca8f205a4598e400034623722, type: 3}
+    - {fileID: 1949248078453836204, guid: c5dcc88ca8f205a4598e400034623722, type: 3}

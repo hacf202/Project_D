@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: EnemySpawnPoint
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: -4932950660177212429, guid: fce553d42a4c37c49ab5a67175ac9439, type: 3}
+  m_Sprite: {fileID: -755467066401275705, guid: 3263b6be623e11c4c8eef02411673eee, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1

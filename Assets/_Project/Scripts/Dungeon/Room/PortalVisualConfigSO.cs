@@ -13,6 +13,10 @@ namespace Project_D.Dungeon.Room
         public string Symbol; // Ký tự / Emoji đại diện (Fallback khi chưa gán Sprite)
         public Color ThemeColor = Color.white;
         public Sprite CustomIcon;
+        [Tooltip("Optional custom animated idle strip frames for this room type's gate")]
+        public Sprite[] GateIdleFrames;
+        [Tooltip("Optional custom MistOverlay strip frames matching GateIdleFrames")]
+        public Sprite[] GateMistFrames;
     }
 
     [CreateAssetMenu(fileName = "PortalVisualConfig", menuName = "Project_D/Dungeon/Portal Visual Config")]

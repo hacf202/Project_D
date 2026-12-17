@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fbabdb67b45a9a4f9b7838086b21785, type: 3}
+  m_Name: Enemy_RangedCultist
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.EnemyDataSO
+  _enemyName: Ranged Cultist
+  _classification: 0
+  _prefab: {fileID: 195526909312369503, guid: 7fcc1baeaee84e57b8392d029b37d400, type: 3}
+  _maxHealth: 50
+  _moveSpeed: 2.6
+  _knockbackResistance: 0
+  _expReward: 15
+  _soulReward: 2
+  _hasContactDamage: 0
+  _contactDamage: 8
+  _attackInterval: 1
+  _spawnAttackGrace: 0.45
+  _attacks:
+  - {fileID: 11400000, guid: a59801ae308b82143ac35b2e4476e277, type: 2}
+  - {fileID: 11400000, guid: 54df28214e81d3c409f261d1ee3af6e2, type: 2}
+  _preferredKeepDistance: 4.5
+  _expGemPrefab: {fileID: 8756600864154746060, guid: cfd514d45c7280b41b2bcc76ff73f8f2, type: 3}

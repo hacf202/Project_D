@@ -38,15 +38,9 @@ namespace Project_D.Dungeon.Room
 
         public static bool TryGetRoomBounds(out Rect bounds)
         {
-            RoomLayout layout = null;
-            if (RoomManager.Instance != null && RoomManager.Instance.CurrentRoomLayout != null)
-            {
-                layout = RoomManager.Instance.CurrentRoomLayout;
-            }
-            else
-            {
-                layout = Object.FindAnyObjectByType<RoomLayout>();
-            }
+            RoomLayout layout = (RoomManager.Instance != null && RoomManager.Instance.CurrentRoomLayout != null)
+                ? RoomManager.Instance.CurrentRoomLayout
+                : RoomLayout.ActiveLayout;
 
             if (layout != null)
             {

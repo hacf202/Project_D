@@ -30,6 +30,8 @@ namespace Project_D.Meta
         public const string PREF_GOLD = "Meta_Gold";
         public const string PREF_OWNED = "Meta_OwnedEquipment";
         public const string PREF_EQUIP_PREFIX = "Meta_Equipped_";
+        public const string PREF_SELECTED_HERO = "Meta_SelectedHeroId";
+        public const string DEFAULT_HERO_ID = "witchhunter";
         public const string DEFAULT_DATABASE_RESOURCE_PATH = "Equipment/EquipmentDatabase";
 
         private static MetaProgressionManager _instance;
@@ -62,6 +64,7 @@ namespace Project_D.Meta
 
         [Header("Runtime State (Read Only)")]
         [SerializeField] private int _gold;
+        [SerializeField] private string _selectedHeroId = DEFAULT_HERO_ID;
 
         private IMetaStorage _storage = new PlayerPrefsMetaStorage();
         private readonly HashSet<string> _ownedIds = new HashSet<string>();
@@ -71,8 +74,10 @@ namespace Project_D.Meta
         public static event Action<int> OnGoldChanged;
         public static event Action OnInventoryChanged;
         public static event Action OnEquipmentChanged;
+        public static event Action<string> OnSelectedHeroChanged;
 
         public int Gold => _gold;
+        public string SelectedHeroId => string.IsNullOrEmpty(_selectedHeroId) ? DEFAULT_HERO_ID : _selectedHeroId;
         public EquipmentDatabaseSO Database => _database;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -133,6 +138,8 @@ namespace Project_D.Meta
             EnsureDatabaseLoaded();
 
             _gold = Mathf.Max(0, _storage.GetInt(PREF_GOLD, 0));
+            string savedHero = _storage.GetString(PREF_SELECTED_HERO, DEFAULT_HERO_ID);
+            _selectedHeroId = string.IsNullOrEmpty(savedHero) ? DEFAULT_HERO_ID : savedHero.Trim().ToLowerInvariant();
 
             _ownedIds.Clear();
             string ownedRaw = _storage.GetString(PREF_OWNED, string.Empty);
@@ -175,6 +182,7 @@ namespace Project_D.Meta
             if (!_isLoaded) return;
 
             _storage.SetInt(PREF_GOLD, _gold);
+            _storage.SetString(PREF_SELECTED_HERO, SelectedHeroId);
             _storage.SetString(PREF_OWNED, string.Join(",", _ownedIds));
 
             foreach (EquipmentSlot slot in Enum.GetValues(typeof(EquipmentSlot)))
@@ -214,6 +222,17 @@ namespace Project_D.Meta
             Debug.Log($"<color=orange>[GOLD -{amount}]</color> Còn lại: {_gold}");
             OnGoldChanged?.Invoke(_gold);
             return true;
+        }
+
+        public void SelectHero(string heroId)
+        {
+            string normalized = string.IsNullOrEmpty(heroId) ? DEFAULT_HERO_ID : heroId.Trim().ToLowerInvariant();
+            if (_selectedHeroId == normalized) return;
+
+            _selectedHeroId = normalized;
+            SaveState();
+            Debug.Log($"<color=cyan>[HERO SELECT]</color> Đã chọn Tướng Chính: {_selectedHeroId}");
+            OnSelectedHeroChanged?.Invoke(_selectedHeroId);
         }
 
         public bool IsOwned(string itemId)

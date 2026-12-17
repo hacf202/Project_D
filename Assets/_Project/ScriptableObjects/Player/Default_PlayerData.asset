@@ -16,13 +16,13 @@ MonoBehaviour:
   _characterName: "Chi\u1EBFn Binh S\u1ECD"
   _description: "Chi\u1EBFn binh can tr\u01B0\u1EDDng v\u1EDBi l\u01B0\u1EE3ng sinh
     l\u1EF1c d\u1ED3i d\xE0o v\xE0 kh\u1EA3 n\u0103ng sinh t\u1ED3n b\u1EC1n b\u1EC9."
-  _portrait: {fileID: -7870276711496609559, guid: 5ec9615156230ef449e18ce1aa108998, type: 3}
+  _portrait: {fileID: -3353889219631903209, guid: 9abc17481c8c2ff46b794bd033a2610b, type: 3}
   _baseMaxHealth: 1000
   _baseMoveSpeed: 5
   _basePickupRadius: 3.5
   _baseHealthRegen: 0
   _baseDamageBonus: 0
-  _baseFireRateModifier: 1
+  _baseFireRateModifier: 0.5
   _baseProjectilesBonus: 0
   _baseExpToNextLevel: 20
   _expIncreasePerLevel: 15

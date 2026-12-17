@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Upgrades.UpgradeDataSO
   _upgradeId: card_minion_damage
   _title: "Chi\u1EBFn L\u1EF1c Qu\xE2n \u0110o\xE0n"
-  _description: "+35% S\xE1t th\u01B0\u01A1ng cho to\xE0n b\u1ED9 L\xEDnh \u0111\u1ED3ng minh."
-  _icon: {fileID: 0}
+  _description: "+35% S\xE1t th\u01B0\u01A1ng cho to\xE0n b\u1ED9 L\xEDnh \u0111\u1ED3ng
+    minh."
+  _icon: {fileID: 21300000, guid: 30321a354bbb3b54e89f47a83a9f228e, type: 3}
   _type: 8
   _value: 0.35
+  _minionData: {fileID: 0}

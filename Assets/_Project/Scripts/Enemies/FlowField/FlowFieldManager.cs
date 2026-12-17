@@ -64,7 +64,7 @@ namespace Project_D.Enemies.FlowField
             FindPlayer();
 
             // Nếu trong Scene đã có RoomLayout hiện hữu (sàn phòng), gắn lưới trực tiếp lên sàn phòng
-            var roomLayout = Object.FindAnyObjectByType<RoomLayout>();
+            var roomLayout = RoomLayout.ActiveLayout;
             if (roomLayout != null)
             {
                 InitializeForRoom(roomLayout);
@@ -89,10 +89,9 @@ namespace Project_D.Enemies.FlowField
 
         private void FindPlayer()
         {
-            if (_playerTransform == null)
+            if (_playerTransform == null && PlayerController.Instance != null)
             {
-                var player = Object.FindAnyObjectByType<PlayerController>();
-                if (player != null) _playerTransform = player.transform;
+                _playerTransform = PlayerController.Instance.transform;
             }
         }
 

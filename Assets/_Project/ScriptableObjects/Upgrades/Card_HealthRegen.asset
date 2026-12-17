@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Upgrades.UpgradeDataSO
   _upgradeId: card_health_regen
   _title: "H\u1ED3i M\xE1u T\u1EF1 Nhi\xEAn"
-  _description: "+1.5 HP/gi\xE2y h\u1ED3i ph\u1EE5c li\xEAn t\u1EE5c cho ng\u01B0\u1EDDi ch\u01A1i."
-  _icon: {fileID: 0}
+  _description: "+1.5 HP/gi\xE2y h\u1ED3i ph\u1EE5c li\xEAn t\u1EE5c cho ng\u01B0\u1EDDi
+    ch\u01A1i."
+  _icon: {fileID: 21300000, guid: 2aa055fc042888f459bc291c016ff88f, type: 3}
   _type: 7
   _value: 1.5
+  _minionData: {fileID: 0}

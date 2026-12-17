@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Upgrades.UpgradeDataSO
   _upgradeId: card_minion_respawn_speed
   _title: "Ti\u1EBFng G\u1ECDi H\u1ED3i Sinh"
-  _description: "Gi\u1EA3m 30% th\u1EDDi gian \u0111\u1EBFm ng\u01B0\u1EE3c h\u1ED3i sinh c\u1EE7a L\xEDnh."
-  _icon: {fileID: 0}
+  _description: "Gi\u1EA3m 30% th\u1EDDi gian \u0111\u1EBFm ng\u01B0\u1EE3c h\u1ED3i
+    sinh c\u1EE7a L\xEDnh."
+  _icon: {fileID: 21300000, guid: 70e0686181ab26d4eb8703fbc3583592, type: 3}
   _type: 11
   _value: 0.3
+  _minionData: {fileID: 0}

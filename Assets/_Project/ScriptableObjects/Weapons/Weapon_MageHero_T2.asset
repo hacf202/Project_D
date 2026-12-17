@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 658e8778e5126494b83f6d9e2ad6e04a, type: 3}
+  m_Name: Weapon_MageHero_T2
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.WeaponDataSO
+  _weaponName: "Tr\u01B0\u1EE3ng Sao B\u0103ng (T2)"
+  _icon: {fileID: -2594278133204757943, guid: 4c6674304ae89504cb189b01b24150ec, type: 3}
+  _damage: 28
+  _knockbackForce: 0
+  _projectilePrefab: {fileID: 6811489032236033356, guid: ff2128b2c2bc26740a05c4297aca1506, type: 3}
+  _fireRate: 1.9
+  _range: 9
+  _projectilesPerShot: 2
+  _spreadAngle: 16
+  _sharedAttack: {fileID: 0}
+  _attackVfxPrefab: {fileID: 0}
+  _attackVfxScale: 1

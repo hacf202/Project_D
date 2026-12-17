@@ -1,33 +1,39 @@
-# BẢN QUY TẮC ĐỒNG HÀNH & TIÊU CHUẨN LẬP TRÌNH GAME (UNITY 6)
+# BẢN QUY TẮC SẢN XUẤT & TIÊU CHUẨN LẬP TRÌNH GAME (UNITY 6 — 2D)
 **Dự án:** Project_D — Hybrid Survivor x Dungeon Crawler (Vampire Survivors x Soul Knight)  
-**Nền tảng mục tiêu:** Mobile (Android / iOS)  
+**Nền tảng mục tiêu:** Mobile (Android / iOS, màn hình dọc)  
 **Phiên bản Engine:** Unity 6 (URP 2D)  
-**Vai trò:** Senior Game Dev & Technical Mentor (AI) 🤝 Junior / Hands-on Game Developer (User)
+**Asset Pipeline đối tác:** `D:\AssetGame123` (Pixel Art 2D Outlineless)
 
 ---
 
-## I. NGUYÊN TẮC HƯỚNG DẪN & TƯ DUY LÀM VIỆC (MENTORSHIP PROTOCOL)
+## I. QUY TRÌNH 5 CHẶNG BẢN 2D & TƯ DUY KIẾN TRÚC
 
-1. **"Người Hướng Dẫn Kèm Cặp - Bạn Tự Tay Code"**:
-   - Quy trình mỗi tính năng: 
-     1. **Phân tích cơ chế game (Mechanics)**.
-     2. **Thiết kế kiến trúc (Architecture & Data Flow)**: Xác định vai trò từng Class/Component, luồng dữ liệu trước khi viết.
-     3. **Cung cấp Pseudo-code hoặc Code mẫu chuẩn (Best Practices)** kèm chú thích sâu về nguyên lý hoạt động.
-     4. **Chỉ ra các cạm bẫy (Gotchas / Anti-patterns)** thường gặp trong thực tế.
-     5. **Người học tự tay gõ code và kiểm thử**, mentor hỗ trợ review và tối ưu hóa.
+### 1. Ma Trận Phân Luồng (`[Fast-Track]` vs `[Full Pipeline]`)
+- **`[Fast-Track]`:** Chỉ áp dụng cho sửa text UI, typo, tinh chỉnh giá trị Inspector, hoặc vá lỗi cục bộ không đổi cấu trúc (làm thẳng → kiểm tra Compile/Console/`Play Mode` → xong).
+- **`[Full Pipeline]`:** Bắt buộc khi thêm/sửa **cơ chế Combat (damage/cooldown/hitbox/effect), Progression/Tier/Ability, Economy/Save-Load, Scene flow, hoặc đồng bộ Asset/Prefab mới**.
 
-2. **Tư duy Kiến trúc & Tránh Nợ Kỹ thuật (Scalability & Clean Architecture)**:
-   - **Composition over Inheritance**: Ưu tiên ghép nối Component độc lập (`HealthComponent`, `HitboxComponent`, `MovementController`) thay vì tạo chuỗi kế thừa sâu.
-   - **ScriptableObject-Driven Design**: Tách toàn bộ chỉ số vũ khí, quái, thẻ kỹ năng ra `ScriptableObject` để Designer/Dev dễ cân bằng game mà không chạm vào logic code.
-   - **Decoupled via Events (Observer Pattern)**: Giao tiếp giữa các hệ thống (Combat -> UI, LevelUp -> Audio, Player -> Spawner) dùng C# Events hoặc ScriptableObject Event Channels, hạn chế tham chiếu trực tiếp.
-   - **Game State Machine**: Quản lý tập trung trạng thái toàn cục (`MainMenu`, `CombatPlaying`, `LevelUpPaused`, `RoomTransitioning`, `GameOver`) thay vì rải rác biến cờ `bool`.
+### 2. Quy Trình 5 Chặng (End-to-End 2D Pipeline)
+1. **Chặng 1 — Explore & Soul (`Spec 1 trang` + Mẫu thử):**
+   - Viết Spec tối đa 1 trang: (1) Trải nghiệm & cảm giác tay mong muốn, (2) Data input/output (`ScriptableObject`, Events), (3) File tác động, (4) Tiêu chí nghiệm thu. Nếu có art/UI mới từ `AssetGame123`, duyệt mẫu tĩnh trước (**Gate 1**).
+2. **Chặng 2 — Core vs Render (`Pure C# Core` + `Zero-GC` Gate):**
+   - Tách **Pure C# Core** (công thức sát thương, điều kiện nâng Tier, ability modifier, cooldown, state machine) khỏi **Unity View/Render** (`SpriteRenderer`, `SimpleSpriteStripAnimator`, `ParticleSystem`, `TMP_Text`, `Collider2D`) cho mọi module/tính năng mới; không bắt buộc đại tu code `MonoBehaviour` cũ đang chạy ổn trừ khi được yêu cầu.
+   - Đưa toàn bộ thông số cân bằng ra `ScriptableObject`; ưu tiên **EditMode Unit Tests** cho logic Core thuần.
+3. **Chặng 3 — Octalysis & Systems Debate (Phản biện trước khi dựng full):**
+   - Với tính năng ảnh hưởng Combat/Meta/Progression, tự phản biện theo 8 Core Drives của Octalysis và 3 câu hỏi bắt buộc: *(1) Có tạo meta 1 lựa chọn phá cân bằng không? (2) UX 1 tay màn dọc có thoáng và rõ không? (3) Thêm tướng/lính/phòng mới có tuân thủ Open-Closed (chỉ thêm SO/data, không sửa code lõi) không?* → **Chốt Gate 3**.
+4. **Chặng 4 — Build, Asset Sync & Polish:**
+   - Dựng code, Prefab, Game Feel (Hit-stop, Telegraph cảnh báo đòn nguy hiểm, Particle, Sound, Sync từ `D:\AssetGame123` theo đúng **Asset Contract**: `cell_size`, `ppu`, `pivot`, `BoxCollider2D` size/offset, `sortingOrder` cao hơn nền/tường).
+   - **Chống Prefab/Scene Drift:** Mọi tool Visual Sync bắt buộc cập nhật cả **Prefab gốc**, **Scene liên quan** (`Lobby.unity`, `InGame.unity`), **Tile Palette / Tile assets**, và cả **unpacked instances** lẫn **nested prefabs**.
+5. **Chặng 5 — 3-Round Red Team (Tách Người làm / Người chấm):**
+   - Để tuân thủ kỷ luật token toàn cục, chỉ mở subagent `read-only` chấm tối đa 3 vòng cho các tác vụ `[Full Pipeline]` thay đổi hệ thống cốt lõi hoặc đa module lớn; tác vụ vừa/nhỏ dùng checklist 3 bước trong cùng lượt:
+     - **Vòng 1 (Kỹ thuật & Drift):** Zero-GC `Update()`, `NonAlloc` physics, `ObjectPool`, race condition (`Awake`/`Start`), **quét GUID/asset cũ còn sót trong `Assets/_Project`** (`*.prefab`, `*.unity`, `*.asset`), Compile `0` lỗi/cảnh báo.
+     - **Vòng 2 (Thị giác & UX Mobile):** Ảnh/Game View kiểm tra `sortingOrder`, hitbox khớp sprite, không che UI/màn dọc, đúng chuẩn padding mobile (`0/4/8px`).
+     - **Vòng 3 (Gameplay & Edge Cases):** Chạy EditMode Unit Tests + `Play Mode` qua Unity MCP trên scene mục tiêu (`Lobby.unity`, `InGame.unity`, `CombatTestSandbox.unity`), kiểm tra chuyển phòng/reset trạng thái. Đạt **0 Blocker / 0 Major** mới bàn giao.
 
-3. **Tư duy Tối ưu Mobile First (Mobile Performance Standards)**:
-   - **Zero Allocation trong `Update()` / `FixedUpdate()`**: Tuyệt đối không `new List/Array`, không nối chuỗi (`"Score: " + score`), không gọi `GetComponent` hay `FindObjectOfType`.
-   - **Bắt buộc dùng Object Pooling**: Cho mọi đối tượng xuất hiện/biến mất liên tục (Quái, Đạn, Hiệu ứng VFX, Chữ sát thương Floating Damage, Ngọc Exp, Audio SFX).
-   - **Sử dụng API Physics NonAlloc**: `Physics2D.OverlapCircleNonAlloc`, `Physics2D.RaycastNonAlloc` với mảng đệm tĩnh (`buffer`).
-   - **Target 60 FPS mượt mà**: Luôn thiết lập `Application.targetFrameRate = 60` và quản lý `Screen.sleepTimeout`. Tối ưu Sprite Atlas và hạn chế Overdraw.
-   - **Xử lý Safe Area**: Đảm bảo UI không bị che bởi tai thỏ / camera nốt ruồi trên các thiết bị di động hiện đại.
+### 3. Tiêu Chuẩn Kiến Trúc & Mobile First (Bắt buộc mọi chặng)
+- **Composition over Inheritance** & **ScriptableObject-Driven Design** & **Observer Events**.
+- **Zero Allocation trong `Update()` / `FixedUpdate()`:** Không `new List/Array/string`, không `GetComponent`, không `FindObjectOfType`.
+- **Object Pooling & Physics NonAlloc:** Bắt buộc dùng pool cho quái, đạn, VFX, damage text, Exp gem, audio; dùng `Physics2D.OverlapCircleNonAlloc` / `RaycastNonAlloc`.
+- **Target 60 FPS & Safe Area:** Thiết lập `Application.targetFrameRate = 60` và đảm bảo UI gọn trên màn hình dọc có tai thỏ.
 
 ---
 
@@ -46,7 +52,7 @@ Sự kết hợp giữa 2 phong cách chơi kinh điển:
    - **Hit-Stop (Micro-freeze)**: Khựng hình 0.03 - 0.05s khi đòn đánh mạnh trúng đích.
    - **Flash White on Hit**: Quái nháy trắng 1 frame báo hiệu nhận sát thương.
    - **Camera Shake**: Rung lắc camera nhẹ khi nổ hoặc chịu sát thương lớn.
-   - **Knockback**: Đạn tạo lực đẩy lùi quái để cảm nhận được uy lực của vũ khí.
+   - **Knockback chọn lọc:** Dùng lực đẩy cho đòn nặng/kỹ năng đặc biệt của phe người chơi (không gắn đẩy lùi mặc định vào đòn thường của quái gây khó chịu khi di chuyển).
 4. **Meta-Progression & Lưu Trữ (Save/Load System)**:
    - Thu thập vàng/ngọc trong trận đấu để nâng cấp chỉ số vĩnh viễn trong sảnh (Lobby) hoặc mở khóa nhân vật/vũ khí mới.
 
@@ -87,7 +93,7 @@ Assets/
 
 ---
 
-## IV. LỘ TRÌNH 7 GIAI ĐOẠN HỌC & LÀM (ROADMAP CHI TIẾT)
+## IV. LỘ TRÌNH MODULE TÍNH NĂNG CỐT LÕI (7 PHÂN HỆ)
 
 - **Giai đoạn 1: Nền tảng Core, Input & Điều khiển Mobile**
   - Cấu trúc thư mục `_Project`.

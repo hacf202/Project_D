@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce83c1f043ad20b4e994bae4a7a1628d, type: 3}
+  m_Name: Attack_HeavyCleave
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.Attacks.MeleeArcAttackSO
+  _attackName: "B\u1ED5 N\u1EB7ng L\xE0m Ch\u1EADm"
+  _minRange: 0
+  _triggerRange: 1.5
+  _cooldown: 2.8
+  _requiresLineOfSight: 1
+  _priority: 2
+  _weight: 1
+  _windupDuration: 0.75
+  _activeDuration: 0
+  _tickInterval: 0.5
+  _lockMovementDuringWindup: 1
+  _showDangerTelegraph: 0
+  _telegraphColor: {r: 1, g: 0.55, b: 0.15, a: 1}
+  _flatDamage: 16
+  _damageMultiplier: 1
+  _aoeRadius: 1.65
+  _effects:
+  - _type: 2
+    _magnitude: 0.35
+    _duration: 1.6
+    _tickInterval: 0.5
+  _windupVfxPrefab: {fileID: 0}
+  _executeVfxPrefab: {fileID: 699667311695531255, guid: 77964318be574bf40b0cbcad8e0ae458, type: 3}
+  _executeVfxScale: 0.46
+  _executeVfxOffset: {x: 0, y: 0}
+  _damageDelaySeconds: 0.083
+  _arcAngle: 95

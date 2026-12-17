@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba63aaf3eaf7e843b7ee6eaaa3b434a, type: 3}
+  m_Name: Attack_FrostMage_ChillBolt_T3
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.Attacks.ProjectileVolleyAttackSO
+  _attackName: "Ch\xF9m B\u0103ng V\u0129nh C\u1EEDu"
+  _minRange: 0
+  _triggerRange: 7.4
+  _cooldown: 1.1
+  _requiresLineOfSight: 1
+  _priority: 0
+  _weight: 1
+  _windupDuration: 0.18
+  _activeDuration: 0
+  _tickInterval: 0.5
+  _lockMovementDuringWindup: 0
+  _showDangerTelegraph: 0
+  _telegraphColor: {r: 1, g: 0.28, b: 0.22, a: 1}
+  _flatDamage: 0
+  _damageMultiplier: 1.25
+  _aoeRadius: 1.8
+  _effects:
+  - _type: 2
+    _magnitude: 0.48
+    _duration: 3
+    _tickInterval: 0.5
+  _windupVfxPrefab: {fileID: 0}
+  _executeVfxPrefab: {fileID: 2311674899235636593, guid: 04ca012fd77f83a4487b4c4e37bad3e3, type: 3}
+  _executeVfxScale: 0.68
+  _executeVfxOffset: {x: 0, y: 0}
+  _damageDelaySeconds: 0
+  _projectilePrefab: {fileID: 3011438277542097820, guid: d6f5dd3907f6fe24f9be950c1b5d6691, type: 3}
+  _projectileCount: 3
+  _spreadAngle: 28
+  _fullCircle360: 0
+  _projectileSpeed: 10.5
+  _spawnOffset: 0.45

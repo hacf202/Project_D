@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1244577527424612460}
   - component: {fileID: 151296623119989267}
   - component: {fileID: -560108717897339430}
+  - component: {fileID: 1578339536715452091}
   m_Layer: 6
   m_Name: RangedCultist
   m_TagString: Enemy
@@ -83,10 +84,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -7650196837970928973, guid: fce553d42a4c37c49ab5a67175ac9439, type: 3}
-  m_Color: {r: 0.85, g: 0.6, b: 1, a: 1}
+  m_Sprite: {fileID: 496347336859989676, guid: 747b4a6774c492149a6b75936b040f7f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -130,8 +131,8 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.123580694}
-  m_Radius: 0.15
+  m_Offset: {x: 0, y: -0.08}
+  m_Radius: 0.34
 --- !u!50 &1244577527424612460
 Rigidbody2D:
   serializedVersion: 5
@@ -171,11 +172,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8918735d9738af43a9086e7164c6cc3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.EnemyController
-  _data: {fileID: 0}
+  _data: {fileID: 11400000, guid: 11fe44c472173ef4fae71f786d67552e, type: 2}
   _moveSpeed: 3
   _flashMaterial: {fileID: 0}
   _flashDuration: 0.08
   _knockbackDecay: 18
+  _attackInterval: 1
   _maxHealth: 4000
   _spriteRenderer: {fileID: 0}
 --- !u!58 &-560108717897339430
@@ -212,5 +214,42 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.123580694}
-  m_Radius: 0.45
+  m_Offset: {x: 0, y: 0.01}
+  m_Radius: 0.48
+--- !u!114 &1578339536715452091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195526909312369503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f62c5696c044a3439902c101dc516ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Core.UnitStateSpriteAnimator
+  _idleFrames:
+  - {fileID: 496347336859989676, guid: 747b4a6774c492149a6b75936b040f7f, type: 3}
+  - {fileID: -6109971422712436103, guid: 747b4a6774c492149a6b75936b040f7f, type: 3}
+  - {fileID: 1291545997364799091, guid: 747b4a6774c492149a6b75936b040f7f, type: 3}
+  - {fileID: 2577060628882004619, guid: 747b4a6774c492149a6b75936b040f7f, type: 3}
+  _walkFrames:
+  - {fileID: -2027174670075050035, guid: 612cc148d493b6e40ba94777393269da, type: 3}
+  - {fileID: 4445376277706441008, guid: 612cc148d493b6e40ba94777393269da, type: 3}
+  - {fileID: 7571960922898475251, guid: 612cc148d493b6e40ba94777393269da, type: 3}
+  - {fileID: 4595246177515225070, guid: 612cc148d493b6e40ba94777393269da, type: 3}
+  _attackFrames:
+  - {fileID: 2545708177051829076, guid: edb910271685ed7459b209f67f921424, type: 3}
+  - {fileID: -6944959410875256390, guid: edb910271685ed7459b209f67f921424, type: 3}
+  - {fileID: 168974171720586267, guid: edb910271685ed7459b209f67f921424, type: 3}
+  - {fileID: 7320938419464493301, guid: edb910271685ed7459b209f67f921424, type: 3}
+  - {fileID: 3119701112086319060, guid: edb910271685ed7459b209f67f921424, type: 3}
+  _dieFrames:
+  - {fileID: 4020580717850116249, guid: 3ca5901572232b6408e646c8f4ccd528, type: 3}
+  - {fileID: 5685475186751699741, guid: 3ca5901572232b6408e646c8f4ccd528, type: 3}
+  - {fileID: 8140317254457883799, guid: 3ca5901572232b6408e646c8f4ccd528, type: 3}
+  - {fileID: 142356003862250954, guid: 3ca5901572232b6408e646c8f4ccd528, type: 3}
+  _idleFps: 5
+  _walkFps: 6
+  _attackFps: 10
+  _dieFps: 10

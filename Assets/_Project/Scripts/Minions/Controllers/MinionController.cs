@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Project_D.Combat.Abilities;
 using Project_D.Core;
 using Project_D.Enemies;
+using Project_D.Enemies.Attacks;
 using Project_D.Enemies.FlowField;
 using Project_D.Player;
 using Project_D.Dungeon.Room;
@@ -50,6 +52,18 @@ namespace Project_D.Minions
         private bool _isCatchingUp = false;
         private Material _originalMaterial;
         private Coroutine _flashCoroutine;
+        private CombatStatusReceiver _statusReceiver;
+        private EnemyAttackRuntime _sharedAttackRuntime;
+        private EnemyTelegraphIndicator _telegraphIndicator;
+        private UnitStateSpriteAnimator _stateAnimator;
+        private UnitAbilityController _abilityController;
+        private readonly List<PassiveAbilitySO> _abilityLoadBuffer = new List<PassiveAbilitySO>(8);
+
+        private const float BASIC_ATTACK_WINDUP_SECONDS = 0.24f;
+        private bool _isBasicAttackWinding;
+        private float _basicWindupElapsed;
+        private float _basicWindupDuration;
+        private EnemyController _basicWindupTarget;
 
         private ContactFilter2D _enemyFilter;
         private ContactFilter2D _allyFilter;
@@ -57,19 +71,33 @@ namespace Project_D.Minions
         // Bộ đệm tĩnh Zero GC cho OverlapCircle
         private static readonly List<Collider2D> _enemyBuffer = new List<Collider2D>(16);
         private static readonly List<Collider2D> _neighborBuffer = new List<Collider2D>(16);
+        private static PhysicsMaterial2D _sharedFrictionlessMaterial;
+        private WaitForSeconds _cachedFlashWait;
+        private float _cachedFlashDuration = -1f;
 
         public MinionDataSO Data => _data;
         public MinionState State => _state;
         public int CurrentHealth => _currentHealth;
-        public int MaxHealth => _data != null 
-            ? Mathf.Max(1, Mathf.RoundToInt(_data.MaxHealth * (1f + (MinionManager.Instance != null ? MinionManager.Instance.MinionMaxHealthBonusPercent : 0f)))) 
-            : 100;
+        public int MaxHealth
+        {
+            get
+            {
+                if (_data == null) return 100;
+                int flat = _abilityController != null ? _abilityController.FlatMaxHealthBonus : 0;
+                float pct = (MinionManager.Instance != null ? MinionManager.Instance.MinionMaxHealthBonusPercent : 0f)
+                            + (_abilityController != null ? _abilityController.MaxHealthAddPercent : 0f);
+                return Mathf.Max(1, Mathf.RoundToInt((_data.MaxHealth + flat) * (1f + pct)));
+            }
+        }
         public int CurrentAttackDamage => _data != null 
-            ? Mathf.Max(1, Mathf.RoundToInt(_data.AttackDamage * (MinionManager.Instance != null ? MinionManager.Instance.MinionDamageMultiplier : 1f))) 
+            ? Mathf.Max(1, Mathf.RoundToInt(_data.AttackDamage * (MinionManager.Instance != null ? MinionManager.Instance.MinionDamageMultiplier : 1f) * (_abilityController != null ? _abilityController.DamageDealtMultiplier : 1f))) 
             : 10;
         public float CurrentAttackSpeed => _data != null 
-            ? Mathf.Max(0.1f, _data.AttackSpeed * (MinionManager.Instance != null ? MinionManager.Instance.MinionAttackSpeedMultiplier : 1f)) 
+            ? Mathf.Max(0.1f, _data.AttackSpeed * (MinionManager.Instance != null ? MinionManager.Instance.MinionAttackSpeedMultiplier : 1f) * (_abilityController != null ? _abilityController.AttackSpeedMultiplier : 1f)) 
             : 1f;
+        public float CurrentMoveSpeed => _data != null
+            ? Mathf.Max(0.5f, _data.MoveSpeed * (_abilityController != null ? _abilityController.MoveSpeedMultiplier : 1f))
+            : 4f;
         public float CurrentRespawnDuration => _data != null 
             ? Mathf.Max(1f, _data.RespawnDuration * (MinionManager.Instance != null ? MinionManager.Instance.MinionRespawnTimeMultiplier : 1f)) 
             : 10f;
@@ -78,21 +106,19 @@ namespace Project_D.Minions
         // =========================================================================
         // TRỤ CỘT 2: QUẢN LÝ SỨC CHỨA AGGRO (COMBAT TOKENS) - LÍNH HÚT QUÁI TỐI ĐA
         // =========================================================================
-        public int MaxAggroCapacity
+        public int MaxAggroCapacity => _data != null ? GetDefaultMaxAggroCapacity(_data.Class) : 8;
+
+        public static int GetDefaultMaxAggroCapacity(MinionClass minionClass)
         {
-            get
+            return minionClass switch
             {
-                if (_data == null) return 8;
-                return _data.Class switch
-                {
-                    MinionClass.Tank => 12,    // Hộ vệ tanker hút tối đa 12 quái
-                    MinionClass.Warrior => 8,  // Chiến binh hút 8 quái
-                    MinionClass.Support => 6,  // Hỗ trợ hút 6 quái
-                    MinionClass.Mage => 5,     // Pháp sư hút 5 quái
-                    MinionClass.Archer => 5,   // Cung thủ hút 5 quái
-                    _ => 8
-                };
-            }
+                MinionClass.Tank => 12,    // Hộ vệ tanker hút tối đa 12 quái
+                MinionClass.Warrior => 8,  // Chiến binh hút 8 quái
+                MinionClass.Support => 6,  // Hỗ trợ hút 6 quái
+                MinionClass.Mage => 5,     // Pháp sư hút 5 quái
+                MinionClass.Archer => 5,   // Cung thủ hút 5 quái
+                _ => 8
+            };
         }
 
         private readonly HashSet<EnemyController> _engagedAttackers = new HashSet<EnemyController>();
@@ -165,6 +191,7 @@ namespace Project_D.Minions
             _rb = GetComponent<Rigidbody2D>();
             _col = GetComponent<Collider2D>();
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
+            _stateAnimator = GetComponent<UnitStateSpriteAnimator>();
 
             if (_spriteRenderer != null)
             {
@@ -176,6 +203,7 @@ namespace Project_D.Minions
             _rb.gravityScale = 0f;
             _rb.freezeRotation = true;
             _rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            _statusReceiver = GetComponent<CombatStatusReceiver>() ?? gameObject.AddComponent<CombatStatusReceiver>();
 
             // Khởi tạo LayerMask
             if (_enemyLayerMask.value == 0)
@@ -199,30 +227,38 @@ namespace Project_D.Minions
 
             // HỆ THỐNG COLLIDER KÉP (DUAL COLLIDER):
             // 1. Collider rắn chặn tường (Solid Obstacle Collider):
-            //    Chỉ tương tác với Obstacle (Tường). Tuyệt đối không đi xuyên tường!
-            //    Loại trừ Default (Player), Enemy, Minion để không bao giờ cản trở người chơi hay đẩy quái.
+            //    Chỉ tương tác với Obstacle (Tường). Giữ nguyên offset & radius đã cân theo sprite trên prefab.
             var circleCols = GetComponents<CircleCollider2D>();
-            _col = circleCols.Length > 0 ? circleCols[0] : gameObject.AddComponent<CircleCollider2D>();
-            if (_col is CircleCollider2D solidCircle)
+            bool hasPrefabSolid = circleCols.Length > 0;
+            _col = hasPrefabSolid ? circleCols[0] : gameObject.AddComponent<CircleCollider2D>();
+            if (!hasPrefabSolid && _col is CircleCollider2D addedSolid)
             {
-                solidCircle.radius = 0.38f;
+                addedSolid.radius = 0.34f;
+                addedSolid.offset = new Vector2(0f, -0.06f);
             }
             _col.isTrigger = false;
             _col.includeLayers = _obstacleLayerMask;
             _col.excludeLayers = LayerMask.GetMask("Default", "Enemy", "Minion");
 
-            var frictionlessMat = new PhysicsMaterial2D("Frictionless_Minion")
+            if (_sharedFrictionlessMaterial == null)
             {
-                friction = 0f,
-                bounciness = 0f
-            };
-            _col.sharedMaterial = frictionlessMat;
+                _sharedFrictionlessMaterial = new PhysicsMaterial2D("Frictionless_Minion")
+                {
+                    friction = 0f,
+                    bounciness = 0f
+                };
+            }
+            _col.sharedMaterial = _sharedFrictionlessMaterial;
 
             // 2. Collider Trigger nhận đòn (Hitbox Trigger):
-            //    Dùng để phát hiện quái vật và nhận sát thương va chạm OnTriggerStay2D từ quái
-            //    Vì là Trigger nên không đẩy quái, triệt tiêu 100% xung đột collider.
-            _hitboxTrigger = circleCols.Length > 1 ? circleCols[1] : gameObject.AddComponent<CircleCollider2D>();
-            _hitboxTrigger.radius = 0.5f;
+            //    Giữ nguyên offset & radius đã cân theo sprite nếu đã cấu hình trên prefab.
+            bool hasPrefabTrigger = circleCols.Length > 1;
+            _hitboxTrigger = hasPrefabTrigger ? circleCols[1] : gameObject.AddComponent<CircleCollider2D>();
+            if (!hasPrefabTrigger)
+            {
+                _hitboxTrigger.radius = 0.46f;
+                _hitboxTrigger.offset = Vector2.zero;
+            }
             _hitboxTrigger.isTrigger = true;
             _hitboxTrigger.includeLayers = _enemyLayerMask;
 
@@ -235,6 +271,40 @@ namespace Project_D.Minions
             _allyFilter.SetLayerMask(_allyLayerMask);
             _allyFilter.useLayerMask = true;
             _allyFilter.useTriggers = true;
+
+            EnsureAbilityController();
+        }
+
+        private void EnsureAbilityController()
+        {
+            if (_abilityController == null)
+            {
+                _abilityController = GetComponent<UnitAbilityController>() ?? gameObject.AddComponent<UnitAbilityController>();
+            }
+            _abilityController.ConfigureOwner(
+                CombatFaction.PlayerAlly,
+                () => _currentHealth,
+                () => MaxHealth,
+                () => CurrentAttackDamage,
+                Heal);
+        }
+
+        public void GrantBonusAbility(PassiveAbilitySO ability)
+        {
+            if (ability == null) return;
+            EnsureAbilityController();
+            int prevMax = MaxHealth;
+            if (_abilityController.AddAbility(ability))
+            {
+                int delta = MaxHealth - prevMax;
+                if (delta > 0 && IsAlive) _currentHealth = Mathf.Min(MaxHealth, _currentHealth + delta);
+            }
+        }
+
+        public void Heal(int amount)
+        {
+            if (!IsAlive || amount <= 0) return;
+            _currentHealth = Mathf.Min(MaxHealth, _currentHealth + amount);
         }
 
         public void Initialize(MinionDataSO data, Transform playerTransform)
@@ -246,15 +316,37 @@ namespace Project_D.Minions
                 _playerController = _playerTransform.GetComponent<PlayerController>();
             }
 
+            EnsureAbilityController();
+            _abilityLoadBuffer.Clear();
+            if (_data != null && _data.PassiveAbilities != null)
+            {
+                for (int i = 0; i < _data.PassiveAbilities.Length; i++)
+                {
+                    if (_data.PassiveAbilities[i] != null) _abilityLoadBuffer.Add(_data.PassiveAbilities[i]);
+                }
+            }
+            if (MinionManager.Instance != null)
+            {
+                var teamBonuses = MinionManager.Instance.TeamBonusAbilities;
+                for (int i = 0; i < teamBonuses.Count; i++)
+                {
+                    if (teamBonuses[i] != null && !_abilityLoadBuffer.Contains(teamBonuses[i]))
+                        _abilityLoadBuffer.Add(teamBonuses[i]);
+                }
+            }
+            _abilityController.SetAbilities(_abilityLoadBuffer);
+
             if (_data != null)
             {
-                _currentHealth = _data.MaxHealth;
+                _currentHealth = MaxHealth;
             }
 
             _targetEnemy = null;
             _state = MinionState.Following;
             _isCatchingUp = false;
             _nextAttackTime = Time.time;
+            CancelBasicAttackWindup(resetCooldown: false);
+            CombatAttackRunner.Cancel(ref _sharedAttackRuntime, _telegraphIndicator);
 
             if (_playerTransform != null)
             {
@@ -266,11 +358,17 @@ namespace Project_D.Minions
 
             if (_col != null) _col.enabled = true;
             if (_spriteRenderer != null) _spriteRenderer.enabled = true;
+            if (_stateAnimator != null) _stateAnimator.ResetToIdle();
         }
 
         private void Update()
         {
             if (!IsAlive) return;
+
+            if (_abilityController != null)
+            {
+                _abilityController.Tick(Time.deltaTime);
+            }
 
             if (_playerTransform == null)
             {
@@ -322,11 +420,15 @@ namespace Project_D.Minions
 
             // 3. Bảo vệ trượt dọc theo mép tường khi di chuyển
             ApplyWallSlideProtection();
+            if (_stateAnimator != null)
+            {
+                _stateAnimator.SetMoving(_rb.linearVelocity.sqrMagnitude > 0.04f);
+            }
         }
 
         private void FindPlayer()
         {
-            var pc = Object.FindAnyObjectByType<PlayerController>();
+            var pc = PlayerController.Instance;
             if (pc != null)
             {
                 _playerController = pc;
@@ -473,13 +575,15 @@ namespace Project_D.Minions
                 }
 
                 // Di chuyển về phía điểm đích + lực tách bầy mượt mà (smooth acceleration, chống rung giật)
-                float speed = _data != null ? _data.MoveSpeed : 4f;
+                float speedMult = _statusReceiver != null ? _statusReceiver.SpeedMultiplier : 1f;
+                float speed = CurrentMoveSpeed * speedMult;
                 Vector2 desiredVel = moveDir * speed;
                 Vector2 separation = CalculateSeparationForce(isMoving: true);
                 Vector2 targetVel = desiredVel + separation * _separationWeight;
                 targetVel = Vector2.ClampMagnitude(targetVel, speed);
+                if (_statusReceiver != null) targetVel += _statusReceiver.ExternalVelocity;
 
-                _rb.linearVelocity = Vector2.MoveTowards(_rb.linearVelocity, targetVel, speed * 8f * Time.fixedDeltaTime);
+                _rb.linearVelocity = Vector2.MoveTowards(_rb.linearVelocity, targetVel, Mathf.Max(speed, 2f) * 8f * Time.fixedDeltaTime);
                 HandleFacingDirection(_rb.linearVelocity.x);
             }
             else
@@ -565,6 +669,7 @@ namespace Project_D.Minions
                 else
                 {
                     // Dọn sạch quái -> Quay lại Follow người chơi
+                    CancelBasicAttackWindup(resetCooldown: true);
                     _targetEnemy = null;
                     _state = MinionState.Following;
                     _isCatchingUp = false;
@@ -573,17 +678,152 @@ namespace Project_D.Minions
             }
 
             // 2. Tiếp tục tấn công quái
-            float distToEnemy = Vector2.Distance(transform.position, _targetEnemy.transform.position);
+            if (_data != null && _data.SharedAttack != null)
+            {
+                var shared = _data.SharedAttack;
+                var ctx = new AttackCasterContext
+                {
+                    OwnerTransform = transform,
+                    OwnerBehaviour = this,
+                    CasterFaction = CombatFaction.PlayerAlly,
+                    BaseDamage = CurrentAttackDamage,
+                    FallbackFacing = (_spriteRenderer != null && _spriteRenderer.flipX) ? Vector2.left : Vector2.right,
+                    CurrentTarget = _targetEnemy != null ? _targetEnemy.transform : null,
+                    IsCasterAlive = () => IsAlive && gameObject.activeInHierarchy,
+                    SetFacing = HandleFacingDirection,
+                    TriggerHitFlash = TriggerDamageFlash,
+                    OwnerAbilities = _abilityController,
+                };
+                bool wasWinding = _sharedAttackRuntime.IsWindingUp;
+                bool winding = CombatAttackRunner.Tick(
+                    shared,
+                    in ctx,
+                    _targetEnemy != null ? _targetEnemy.transform : null,
+                    null,
+                    ref _sharedAttackRuntime,
+                    Time.deltaTime,
+                    CurrentAttackSpeed);
+                if (_stateAnimator != null)
+                {
+                    if (winding)
+                    {
+                        _stateAnimator.SetAttackWindupProgress(Mathf.Clamp01(_sharedAttackRuntime.WindupElapsed / shared.WindupDuration));
+                    }
+                    else if (wasWinding)
+                    {
+                        _stateAnimator.PlayAttack(startAtReleaseFrame: true);
+                    }
+                }
+                if (!winding && _targetEnemy != null)
+                {
+                    CombatAttackRunner.TryStart(shared, in ctx, _targetEnemy.transform, ref _sharedAttackRuntime);
+                }
+                return;
+            }
+
             float attackRange = _data != null ? _data.AttackRange : 1.2f;
 
-            if (distToEnemy <= attackRange)
+            if (_isBasicAttackWinding)
             {
-                if (Time.time >= _nextAttackTime)
+                TickBasicAttackWindup(attackRange);
+                return;
+            }
+
+            float distToEnemy = Vector2.Distance(transform.position, _targetEnemy.transform.position);
+            if (distToEnemy <= attackRange && Time.time >= _nextAttackTime)
+            {
+                float fireInterval = 1f / Mathf.Max(0.1f, CurrentAttackSpeed);
+                StartBasicAttackWindup(_targetEnemy, fireInterval);
+            }
+        }
+
+        private void StartBasicAttackWindup(EnemyController target, float fireInterval)
+        {
+            if (target == null || _data == null) return;
+
+            float windupDuration = (_stateAnimator != null && _stateAnimator.HasAttackAnimation)
+                ? Mathf.Clamp(BASIC_ATTACK_WINDUP_SECONDS, 0.08f, fireInterval * 0.45f)
+                : 0f;
+
+            _nextAttackTime = Time.time + fireInterval;
+
+            Vector2 dir = (Vector2)target.transform.position - (Vector2)transform.position;
+            HandleFacingDirection(dir.x);
+
+            if (windupDuration <= 0f)
+            {
+                ExecuteAttack(target, 1f);
+                return;
+            }
+
+            _isBasicAttackWinding = true;
+            _basicWindupElapsed = 0f;
+            _basicWindupDuration = windupDuration;
+            _basicWindupTarget = target;
+            if (_stateAnimator != null)
+            {
+                _stateAnimator.SetAttackWindupProgress(0f);
+            }
+        }
+
+        private void TickBasicAttackWindup(float attackRange)
+        {
+            if (_basicWindupTarget == null || _basicWindupTarget.IsDead || !_basicWindupTarget.gameObject.activeInHierarchy)
+            {
+                if (_targetEnemy != null && !_targetEnemy.IsDead && _targetEnemy.gameObject.activeInHierarchy
+                    && Vector2.Distance(transform.position, _targetEnemy.transform.position) <= attackRange + 1.25f)
                 {
-                    ExecuteAttack(_targetEnemy);
-                    float fireInterval = 1f / Mathf.Max(0.1f, CurrentAttackSpeed);
-                    _nextAttackTime = Time.time + fireInterval;
+                    _basicWindupTarget = _targetEnemy;
                 }
+                else
+                {
+                    CancelBasicAttackWindup(resetCooldown: true);
+                    return;
+                }
+            }
+
+            float windupDist = Vector2.Distance(transform.position, _basicWindupTarget.transform.position);
+            if (windupDist > attackRange + 1.25f)
+            {
+                CancelBasicAttackWindup(resetCooldown: true);
+                return;
+            }
+
+            Vector2 dir = (Vector2)_basicWindupTarget.transform.position - (Vector2)transform.position;
+            HandleFacingDirection(dir.x);
+
+            _basicWindupElapsed += Time.deltaTime;
+            float progress01 = Mathf.Clamp01(_basicWindupElapsed / Mathf.Max(0.01f, _basicWindupDuration));
+            if (_stateAnimator != null)
+            {
+                _stateAnimator.SetAttackWindupProgress(progress01);
+            }
+
+            if (_basicWindupElapsed >= _basicWindupDuration)
+            {
+                EnemyController fireTarget = _basicWindupTarget;
+                _isBasicAttackWinding = false;
+                _basicWindupTarget = null;
+
+                float remainingCooldown = Mathf.Max(0.12f, _nextAttackTime - Time.time);
+                float releaseScale = Mathf.Max(1f, 0.32f / remainingCooldown);
+                ExecuteAttack(fireTarget, releaseScale);
+            }
+        }
+
+        private void CancelBasicAttackWindup(bool resetCooldown)
+        {
+            if (_isBasicAttackWinding && resetCooldown)
+            {
+                _nextAttackTime = Mathf.Min(_nextAttackTime, Time.time + 0.08f);
+            }
+            _isBasicAttackWinding = false;
+            _basicWindupElapsed = 0f;
+            _basicWindupDuration = 0f;
+            _basicWindupTarget = null;
+            if (_stateAnimator != null)
+            {
+                _stateAnimator.CancelAttackWindup();
             }
         }
 
@@ -597,7 +837,19 @@ namespace Project_D.Minions
 
             Vector2 toEnemyVec = (Vector2)_targetEnemy.transform.position - (Vector2)transform.position;
             float distToEnemy = toEnemyVec.magnitude;
-            float attackRange = _data != null ? _data.AttackRange : 1.2f;
+            float baseRange = _data != null ? _data.AttackRange : 1.2f;
+            float attackRange = (_data != null && _data.SharedAttack != null)
+                ? Mathf.Max(baseRange, _data.SharedAttack.TriggerRange)
+                : baseRange;
+
+            bool isWinding = _isBasicAttackWinding
+                || (_sharedAttackRuntime.IsWindingUp && _data != null && _data.SharedAttack != null && _data.SharedAttack.LockMovementDuringWindup);
+            if (isWinding)
+            {
+                _rb.linearVelocity = Vector2.zero;
+                HandleFacingDirection(toEnemyVec.x);
+                return;
+            }
 
             if (distToEnemy > attackRange * 0.9f)
             {
@@ -613,12 +865,14 @@ namespace Project_D.Minions
                     moveDir = (Vector2.Dot(tangent, toEnemyVec) >= 0 ? tangent : -tangent).normalized;
                 }
 
-                float speed = _data != null ? _data.MoveSpeed : 4.5f;
+                float speedMult = _statusReceiver != null ? _statusReceiver.SpeedMultiplier : 1f;
+                float speed = CurrentMoveSpeed * speedMult;
                 Vector2 desiredVel = moveDir * speed;
                 Vector2 separation = CalculateSeparationForce(isMoving: true);
-                Vector2 finalVel = desiredVel + separation * _separationWeight;
+                Vector2 finalVel = Vector2.ClampMagnitude(desiredVel + separation * _separationWeight, speed);
+                if (_statusReceiver != null) finalVel += _statusReceiver.ExternalVelocity;
 
-                _rb.linearVelocity = Vector2.ClampMagnitude(finalVel, speed);
+                _rb.linearVelocity = finalVel;
                 HandleFacingDirection(moveDir.x);
             }
             else
@@ -629,20 +883,56 @@ namespace Project_D.Minions
             }
         }
 
-        private void ExecuteAttack(EnemyController enemy)
+        private void ExecuteAttack(EnemyController enemy, float releaseSpeedScale = 1f)
         {
             if (enemy == null || _data == null) return;
 
             Vector2 hitDirection = ((Vector2)enemy.transform.position - (Vector2)transform.position).normalized;
+            HandleFacingDirection(hitDirection.x);
+            if (_stateAnimator != null)
+            {
+                _stateAnimator.PlayAttack(startAtReleaseFrame: true, attackSpeedScale: releaseSpeedScale);
+            }
             int damage = CurrentAttackDamage;
+            float knockback = _data.KnockbackForce;
+            float impactDelay = _data.AttackImpactDelay;
 
             switch (_data.AttackMethod)
             {
                 case AttackMethod.Melee:
-                    enemy.TakeDamage(damage, hitDirection, _data.KnockbackForce);
+                    void ApplyMeleeHit()
+                    {
+                        if (!IsAlive || enemy == null || enemy.IsDead || !enemy.gameObject.activeInHierarchy) return;
+                        int dealt = _abilityController != null ? _abilityController.ModifyOutgoingDamage(damage, out _) : damage;
+                        enemy.TakeDamage(dealt, hitDirection, knockback, gameObject, isReactiveDamage: false);
+                        if (_abilityController != null)
+                        {
+                            _abilityController.NotifyDealtDamage(enemy.gameObject, enemy.transform.position, dealt, isReactiveDamage: false);
+                            if (enemy.IsDead) _abilityController.NotifyKilledEnemy(enemy.gameObject);
+                        }
+                    }
+
+                    if (_data.AttackVfxPrefab != null)
+                    {
+                        bool flipX = hitDirection.x < 0f;
+                        float localAngleDeg = Mathf.Atan2(hitDirection.y, Mathf.Abs(hitDirection.x)) * Mathf.Rad2Deg;
+                        Vector3 vfxPos = transform.position + (Vector3)(hitDirection * 0.75f);
+                        float scale = _data.AttackVfxScale > 0f ? _data.AttackVfxScale : 1f;
+                        var vfx = SpriteVfxOneShot.Spawn(_data.AttackVfxPrefab, vfxPos, Quaternion.Euler(0f, 0f, localAngleDeg), scale, flipX, -1f, ApplyMeleeHit, impactDelay);
+                        if (vfx == null) ApplyMeleeHit();
+                    }
+                    else
+                    {
+                        ApplyMeleeHit();
+                    }
                     break;
 
                 case AttackMethod.RangedProjectile:
+                    if (_data.AttackVfxPrefab != null)
+                    {
+                        float muzzleScale = _data.AttackVfxScale > 0f ? _data.AttackVfxScale : 1f;
+                        SpriteVfxOneShot.Spawn(_data.AttackVfxPrefab, transform.position, Quaternion.identity, muzzleScale);
+                    }
                     if (_data.ProjectilePrefab != null && PoolManager.Instance != null)
                     {
                         float angle = Mathf.Atan2(hitDirection.y, hitDirection.x) * Mathf.Rad2Deg;
@@ -651,26 +941,56 @@ namespace Project_D.Minions
                         var projObj = PoolManager.Instance.Get(_data.ProjectilePrefab, transform.position, rot);
                         if (projObj != null && projObj.TryGetComponent<MinionProjectile>(out var minionProj))
                         {
-                            minionProj.Initialize(_data.ProjectilePrefab, damage, _data.KnockbackForce);
+                            minionProj.Initialize(_data.ProjectilePrefab, damage, _data.KnockbackForce, _abilityController);
                         }
                     }
                     else
                     {
-                        enemy.TakeDamage(damage, hitDirection, _data.KnockbackForce);
+                        int dealt = _abilityController != null ? _abilityController.ModifyOutgoingDamage(damage, out _) : damage;
+                        enemy.TakeDamage(dealt, hitDirection, _data.KnockbackForce, gameObject, isReactiveDamage: false);
+                        if (_abilityController != null)
+                        {
+                            _abilityController.NotifyDealtDamage(enemy.gameObject, enemy.transform.position, dealt, isReactiveDamage: false);
+                            if (enemy.IsDead) _abilityController.NotifyKilledEnemy(enemy.gameObject);
+                        }
                     }
                     break;
 
                 case AttackMethod.AoE:
                     Vector2 impactCenter = enemy.transform.position;
-                    _enemyBuffer.Clear();
-                    int count = Physics2D.OverlapCircle(impactCenter, _data.AoERadius, _enemyFilter, _enemyBuffer);
-                    for (int i = 0; i < count; i++)
+                    float aoeRadius = _data.AoERadius;
+
+                    void ApplyMinionAoeHit()
                     {
-                        if (_enemyBuffer[i] != null && _enemyBuffer[i].TryGetComponent<EnemyController>(out var aoeEnemy))
+                        if (!IsAlive) return;
+                        _enemyBuffer.Clear();
+                        int count = Physics2D.OverlapCircle(impactCenter, aoeRadius, _enemyFilter, _enemyBuffer);
+                        for (int i = 0; i < count; i++)
                         {
-                            Vector2 dir = ((Vector2)aoeEnemy.transform.position - impactCenter).normalized;
-                            aoeEnemy.TakeDamage(damage, dir, _data.KnockbackForce);
+                            if (_enemyBuffer[i] != null && _enemyBuffer[i].TryGetComponent<EnemyController>(out var aoeEnemy))
+                            {
+                                Vector2 dir = ((Vector2)aoeEnemy.transform.position - impactCenter).normalized;
+                                int dealt = _abilityController != null ? _abilityController.ModifyOutgoingDamage(damage, out _) : damage;
+                                aoeEnemy.TakeDamage(dealt, dir, knockback, gameObject, isReactiveDamage: false);
+                                if (_abilityController != null)
+                                {
+                                    _abilityController.NotifyDealtDamage(aoeEnemy.gameObject, aoeEnemy.transform.position, dealt, isReactiveDamage: false);
+                                    if (aoeEnemy.IsDead) _abilityController.NotifyKilledEnemy(aoeEnemy.gameObject);
+                                }
+                            }
                         }
+                    }
+
+                    if (_data.AttackVfxPrefab != null)
+                    {
+                        float mult = _data.AttackVfxScale > 0f ? _data.AttackVfxScale : 1f;
+                        float aoeScale = (aoeRadius / 1.25f) * mult;
+                        var vfx = SpriteVfxOneShot.Spawn(_data.AttackVfxPrefab, impactCenter, Quaternion.identity, aoeScale, false, -1f, ApplyMinionAoeHit, impactDelay);
+                        if (vfx == null) ApplyMinionAoeHit();
+                    }
+                    else
+                    {
+                        ApplyMinionAoeHit();
                     }
                     break;
             }
@@ -727,15 +1047,29 @@ namespace Project_D.Minions
         // 5. QUẢN LÝ MÁU, NHẬN SÁT THƯƠNG & TỬ TRẬN
         // =========================================================================
 
-        public void TakeDamage(int damage)
+        public void TakeDamage(int damage, GameObject attacker = null, bool isReactiveDamage = false)
         {
-            if (!IsAlive) return;
+            if (!IsAlive || damage <= 0) return;
 
-            _currentHealth -= damage;
+            int effectiveDmg = _abilityController != null
+                ? _abilityController.ProcessIncomingDamage(damage, attacker, isReactiveDamage)
+                : damage;
+
+            if (effectiveDmg <= 0)
+            {
+                TriggerDamageFlash();
+                return;
+            }
+
+            _currentHealth -= effectiveDmg;
             TriggerDamageFlash();
 
             if (_currentHealth <= 0)
             {
+                if (_abilityController != null && _abilityController.TryInterceptDeath(ref _currentHealth))
+                {
+                    return;
+                }
                 Die();
             }
         }
@@ -751,7 +1085,12 @@ namespace Project_D.Minions
         private IEnumerator FlashRoutine()
         {
             _spriteRenderer.sharedMaterial = _flashMaterial;
-            yield return new WaitForSeconds(_flashDuration);
+            if (_cachedFlashWait == null || !Mathf.Approximately(_cachedFlashDuration, _flashDuration))
+            {
+                _cachedFlashDuration = _flashDuration;
+                _cachedFlashWait = new WaitForSeconds(_flashDuration);
+            }
+            yield return _cachedFlashWait;
             if (_spriteRenderer != null && _originalMaterial != null)
             {
                 _spriteRenderer.sharedMaterial = _originalMaterial;
@@ -806,10 +1145,18 @@ namespace Project_D.Minions
         private void OnDisable()
         {
             _engagedAttackers.Clear();
+            CancelBasicAttackWindup(resetCooldown: false);
+            CombatAttackRunner.Cancel(ref _sharedAttackRuntime, _telegraphIndicator);
         }
 
         private void Die()
         {
+            if (_abilityController != null)
+            {
+                _abilityController.NotifyOwnerDied(transform.position);
+            }
+            CancelBasicAttackWindup(resetCooldown: false);
+            CombatAttackRunner.Cancel(ref _sharedAttackRuntime, _telegraphIndicator);
             _state = MinionState.Dead;
             _rb.linearVelocity = Vector2.zero;
             _engagedAttackers.Clear();
@@ -831,9 +1178,13 @@ namespace Project_D.Minions
         public void Respawn(Vector3 respawnPosition)
         {
             transform.position = respawnPosition;
+            if (_abilityController != null)
+            {
+                _abilityController.ResetRuntimeState();
+            }
             if (_data != null)
             {
-                _currentHealth = _data.MaxHealth;
+                _currentHealth = MaxHealth;
             }
 
             _state = MinionState.Following;
@@ -842,6 +1193,7 @@ namespace Project_D.Minions
             if (_col != null) _col.enabled = true;
             if (_hitboxTrigger != null) _hitboxTrigger.enabled = true;
             if (_spriteRenderer != null) _spriteRenderer.enabled = true;
+            if (_stateAnimator != null) _stateAnimator.ResetToIdle();
             gameObject.SetActive(true);
         }
 
@@ -859,6 +1211,8 @@ namespace Project_D.Minions
             _isCatchingUp = false;
             _targetFollowPoint = pos;
             _targetEnemy = null;
+            CancelBasicAttackWindup(resetCooldown: false);
+            CombatAttackRunner.Cancel(ref _sharedAttackRuntime, _telegraphIndicator);
         }
     }
 }

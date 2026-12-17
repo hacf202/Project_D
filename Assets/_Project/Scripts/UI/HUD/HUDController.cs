@@ -27,12 +27,42 @@ namespace Project_D.UI
         private float _elapsedTime;
         private int _lastSeconds = -1;
 
+        private const float HUD_SCALE = 1.075f;
+
         private void Awake()
         {
+            ApplyHudElementScale();
             HudVisualStyleHelper.ApplyTextStyle(_hpTextTMP);
             HudVisualStyleHelper.ApplyTextStyle(_levelTextTMP);
             HudVisualStyleHelper.ApplyTextStyle(_expTextTMP);
             HudVisualStyleHelper.ApplyTextStyle(_timerTextTMP);
+        }
+
+        private void ApplyHudElementScale()
+        {
+            if (_hpFillImage != null && _hpFillImage.transform.parent is RectTransform hpContainer)
+            {
+                hpContainer.localScale = new Vector3(
+                    hpContainer.localScale.x * HUD_SCALE,
+                    hpContainer.localScale.y * HUD_SCALE,
+                    hpContainer.localScale.z);
+
+                hpContainer.anchorMin = new Vector2(0f, hpContainer.anchorMin.y);
+                hpContainer.anchorMax = new Vector2(0f, hpContainer.anchorMax.y);
+                float scaledWidth = hpContainer.sizeDelta.x * hpContainer.localScale.x;
+                hpContainer.anchoredPosition = new Vector2(hpContainer.pivot.x * scaledWidth, hpContainer.anchoredPosition.y);
+            }
+
+            if (_timerTextTMP != null)
+            {
+                _timerTextTMP.fontSize *= HUD_SCALE;
+                _timerTextTMP.rectTransform.sizeDelta *= HUD_SCALE;
+            }
+            else if (_timerTextLegacy != null)
+            {
+                _timerTextLegacy.fontSize = Mathf.RoundToInt(_timerTextLegacy.fontSize * HUD_SCALE);
+                _timerTextLegacy.rectTransform.sizeDelta *= HUD_SCALE;
+            }
         }
 
         private void OnEnable()

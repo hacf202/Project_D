@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Project_D.UI;
 
 namespace Project_D.Minions.UI
 {
@@ -121,11 +122,7 @@ namespace Project_D.Minions.UI
             }
             else
             {
-                // Fallback nếu gắn trực tiếp
-                if (_canvasGroup == null) _canvasGroup = gameObject.AddComponent<CanvasGroup>();
-                _canvasGroup.alpha = visible ? 1f : 0f;
-                _canvasGroup.interactable = visible;
-                _canvasGroup.blocksRaycasts = visible;
+                SubCanvasPanelUtility.SetVisible(gameObject, visible, UILayerOrder.HUD_OVERLAY, _canvasGroup);
             }
         }
 
@@ -138,7 +135,7 @@ namespace Project_D.Minions.UI
             else
             {
                 // Tự động tìm kiếm nếu chưa gán
-                var panel = UnityEngine.Object.FindAnyObjectByType<MinionMergePanelUI>(FindObjectsInactive.Include);
+                var panel = MinionMergePanelUI.Instance ?? UnityEngine.Object.FindAnyObjectByType<MinionMergePanelUI>(FindObjectsInactive.Include);
                 if (panel != null)
                 {
                     _mergePanel = panel;

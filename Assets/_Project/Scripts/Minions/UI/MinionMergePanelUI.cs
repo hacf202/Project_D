@@ -2,18 +2,23 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Project_D.UI;
 
 namespace Project_D.Minions.UI
 {
     public class MinionMergePanelUI : MonoBehaviour
     {
+        public static MinionMergePanelUI Instance { get; private set; }
+
         [Header("Panel Structure")]
         [SerializeField] private GameObject _panelRoot;
         [SerializeField] private CanvasGroup _canvasGroup;
         [SerializeField] private Transform _entriesContainer;
         [SerializeField] private GameObject _entryPrefab;
         [SerializeField] private Button _closeButton;
+        [SerializeField] private Button _backdropButton;
         [SerializeField] private TMP_Text _emptyMessageText;
+        [SerializeField] private TMP_Text _titleText;
 
         [Header("Data Reference")]
         [SerializeField] private MinionDatabaseSO _database;
@@ -28,16 +33,15 @@ namespace Project_D.Minions.UI
 
         private void Awake()
         {
-            if (_panelRoot == null) _panelRoot = gameObject;
-
-            if (_canvasGroup == null)
+            if (Instance != null && Instance != this)
             {
-                _canvasGroup = _panelRoot.GetComponent<CanvasGroup>();
-                if (_canvasGroup == null)
-                {
-                    _canvasGroup = _panelRoot.AddComponent<CanvasGroup>();
-                }
+                Destroy(this);
+                return;
             }
+            Instance = this;
+
+            if (_panelRoot == null) _panelRoot = gameObject;
+            if (_canvasGroup == null) _canvasGroup = _panelRoot.GetComponent<CanvasGroup>();
 
             if (_closeButton != null)
             {
@@ -45,22 +49,45 @@ namespace Project_D.Minions.UI
                 _closeButton.onClick.AddListener(Close);
             }
 
+            if (_backdropButton != null)
+            {
+                _backdropButton.onClick.RemoveListener(Close);
+                _backdropButton.onClick.AddListener(Close);
+            }
+
             // Mặc định ẩn bằng CanvasGroup thay vì SetActive(false)
             // Giúp GameObject luôn Active để tránh bẫy vòng đời Awake/Start và hiện mượt mà ngay lần bấm đầu
             HidePanel();
         }
 
-        public void SetupReferences(GameObject panelRoot, Transform entriesContainer, Button closeButton, CanvasGroup canvasGroup = null)
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        public void SetupReferences(GameObject panelRoot, Transform entriesContainer, Button closeButton, CanvasGroup canvasGroup = null, Button backdropButton = null, TMP_Text titleText = null, TMP_Text emptyMessageText = null)
         {
             _panelRoot = panelRoot;
             _entriesContainer = entriesContainer;
             _closeButton = closeButton;
+            _backdropButton = backdropButton;
+            _titleText = titleText;
+            _emptyMessageText = emptyMessageText;
             _canvasGroup = canvasGroup != null ? canvasGroup : panelRoot.GetComponent<CanvasGroup>();
 
             if (_closeButton != null)
             {
                 _closeButton.onClick.RemoveAllListeners();
                 _closeButton.onClick.AddListener(Close);
+            }
+
+            if (_backdropButton != null)
+            {
+                _backdropButton.onClick.RemoveAllListeners();
+                _backdropButton.onClick.AddListener(Close);
             }
         }
 
@@ -93,35 +120,13 @@ namespace Project_D.Minions.UI
         private void ShowPanel()
         {
             _isOpen = true;
-
-            // Đảm bảo panel root luôn active
-            if (_panelRoot != null && !_panelRoot.activeSelf)
-            {
-                _panelRoot.SetActive(true);
-            }
-
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 1f;
-                _canvasGroup.interactable = true;
-                _canvasGroup.blocksRaycasts = true;
-            }
+            SubCanvasPanelUtility.SetVisible(_panelRoot != null ? _panelRoot : gameObject, true, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
 
         private void HidePanel()
         {
             _isOpen = false;
-
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 0f;
-                _canvasGroup.interactable = false;
-                _canvasGroup.blocksRaycasts = false;
-            }
-            else if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(false);
-            }
+            SubCanvasPanelUtility.SetVisible(_panelRoot != null ? _panelRoot : gameObject, false, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
 
         private void OnDisable()
@@ -173,7 +178,7 @@ namespace Project_D.Minions.UI
                 if (_emptyMessageText != null)
                 {
                     _emptyMessageText.gameObject.SetActive(true);
-                    _emptyMessageText.text = "Chưa có lính nào đủ điều kiện hợp nhất.\nHãy thu thập thêm lính cùng loại từ Thẻ Nâng Cấp!";
+                    _emptyMessageText.text = "Chưa có công thức hợp thể.";
                 }
                 return;
             }
@@ -220,7 +225,8 @@ namespace Project_D.Minions.UI
 
                     if (_entryPrefab == null)
                     {
-                        entryUI = MinionMergeEntryUI.CreateDynamicEntry(_entriesContainer);
+                        TMP_FontAsset sharedFont = _titleText != null ? _titleText.font : (_emptyMessageText != null ? _emptyMessageText.font : null);
+                        entryUI = MinionMergeEntryUI.CreateDynamicEntry(_entriesContainer, sharedFont);
                     }
                     else
                     {

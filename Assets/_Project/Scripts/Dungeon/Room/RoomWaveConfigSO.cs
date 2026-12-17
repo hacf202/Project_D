@@ -19,14 +19,18 @@ namespace Project_D.Dungeon.Room
         [ContextMenu("Create Default 3-Wave Normal Battle")]
         public void CreateDefault3WaveNormal(EnemyDataSO defaultEnemy = null)
         {
+            var types = defaultEnemy != null ? new[] { defaultEnemy } : null;
+            PopulateDefaultNormalWaves(types);
+        }
+
+        public void PopulateDefaultNormalWaves(EnemyDataSO[] enemyTypes)
+        {
             _waves.Clear();
             _delayBetweenWaves = 1.5f;
 
-            var types = defaultEnemy != null ? new[] { defaultEnemy } : null;
-
-            _waves.Add(new WaveConfig("Đợt 1 / 3: Tiền Trạm", 8, 0.4f, types));
-            _waves.Add(new WaveConfig("Đợt 2 / 3: Tăng Cường", 12, 0.35f, types));
-            _waves.Add(new WaveConfig("Đợt 3 / 3: Tổng Lực", 16, 0.3f, types));
+            _waves.Add(new WaveConfig("Đợt 1 / 3: Tiền Trạm", 8, 0.4f, enemyTypes));
+            _waves.Add(new WaveConfig("Đợt 2 / 3: Tăng Cường", 12, 0.35f, enemyTypes));
+            _waves.Add(new WaveConfig("Đợt 3 / 3: Tổng Lực", 16, 0.3f, enemyTypes));
         }
 
         public void PopulateNormalBattleWaves(EnemyDataSO swarmer, EnemyDataSO zombie, EnemyDataSO cultist, EnemyDataSO bomber, EnemyDataSO golem)
@@ -58,15 +62,19 @@ namespace Project_D.Dungeon.Room
         [ContextMenu("Create Default 4-Wave Elite Battle")]
         public void CreateDefault4WaveElite(EnemyDataSO defaultEnemy = null)
         {
+            var types = defaultEnemy != null ? new[] { defaultEnemy } : null;
+            PopulateDefaultEliteWaves(types);
+        }
+
+        public void PopulateDefaultEliteWaves(EnemyDataSO[] enemyTypes)
+        {
             _waves.Clear();
             _delayBetweenWaves = 1.5f;
 
-            var types = defaultEnemy != null ? new[] { defaultEnemy } : null;
-
-            _waves.Add(new WaveConfig("Đợt 1 / 4: Dò Đường", 8, 0.35f, types));
-            _waves.Add(new WaveConfig("Đợt 2 / 4: Quái Đông", 14, 0.3f, types));
-            _waves.Add(new WaveConfig("Đợt 3 / 4: Vây Hãm", 18, 0.25f, types));
-            _waves.Add(new WaveConfig("Đợt 4 / 4: Tinh Anh Trỗi Dậy", 22, 0.2f, types));
+            _waves.Add(new WaveConfig("Đợt 1 / 4: Dò Đường", 8, 0.35f, enemyTypes));
+            _waves.Add(new WaveConfig("Đợt 2 / 4: Quái Đông", 14, 0.3f, enemyTypes));
+            _waves.Add(new WaveConfig("Đợt 3 / 4: Vây Hãm", 18, 0.25f, enemyTypes));
+            _waves.Add(new WaveConfig("Đợt 4 / 4: Tinh Anh Trỗi Dậy", 22, 0.2f, enemyTypes));
         }
 
         public void PopulateEliteBattleWaves(EnemyDataSO golem, EnemyDataSO cultist, EnemyDataSO bomber, EnemyDataSO swarmer)

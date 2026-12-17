@@ -9,7 +9,7 @@ Dự án game Top-Down Roguelike 2D kết hợp cơ chế Survivor, xây dựng 
 ```text
 D:\Project_D
 ├── Assets/
-│   ├── Scenes/               # Chứa Scene chính (SampleScene.unity)
+│   ├── Scenes/               # MainMenu.unity, Lobby.unity, InGame.unity, CombatTestSandbox.unity
 │   ├── Settings/             # Thiết lập URP, Input System
 │   ├── TextMesh Pro/         # Tài nguyên TextMeshPro, Fonts
 │   └── _Project/             # Thư mục mã nguồn và tài nguyên chính của Game

@@ -1,4 +1,5 @@
 using UnityEngine;
+using Project_D.Combat.Abilities;
 using Project_D.Player;
 using Project_D.Minions;
 
@@ -18,14 +19,18 @@ namespace Project_D.Upgrades
         [SerializeField] private UpgradeType _type;
         [SerializeField] private float _value = 1f; // Giá trị buff (1 viên, 0.2 tốc bắn, 5 damage, 15% tốc chạy...)
         [SerializeField] private MinionDataSO _minionData; // Dữ liệu lính đồng minh triệu hồi (nếu type == SummonMinion)
+        [SerializeField] private PassiveAbilitySO _abilityData; // Nội tại dùng chung (nếu type == GrantAbility)
+        [SerializeField] private bool _grantAbilityToMinionsInstead = false;
 
         public string UpgradeId => _upgradeId;
         public string Title => _title;
         public string Description => _description;
-        public Sprite Icon => _icon != null ? _icon : (_minionData != null ? _minionData.Icon : null);
+        public Sprite Icon => _icon != null ? _icon : (_minionData != null ? _minionData.Icon : (_abilityData != null ? _abilityData.Icon : null));
         public UpgradeType Type => _type;
         public float Value => _value;
         public MinionDataSO MinionData => _minionData;
+        public PassiveAbilitySO AbilityData => _abilityData;
+        public bool GrantAbilityToMinionsInstead => _grantAbilityToMinionsInstead;
 
         // Áp dụng buff trực tiếp vào PlayerStats hoặc MinionManager theo nguyên tắc Open-Closed
         public void ApplyUpgrade()
@@ -75,6 +80,25 @@ namespace Project_D.Upgrades
                     break;
                 case UpgradeType.MinionRespawnSpeed:
                     MinionManager.Instance?.AddMinionRespawnSpeedBonus(_value);
+                    break;
+                case UpgradeType.GrantAbility:
+                    if (_abilityData != null)
+                    {
+                        if (_grantAbilityToMinionsInstead)
+                        {
+                            MinionManager.Instance?.AddBonusAbilityToTeam(_abilityData);
+                        }
+                        else if (HeroProgressionController.Instance != null)
+                        {
+                            HeroProgressionController.Instance.GrantBonusPassiveAbility(_abilityData);
+                        }
+                        else if (PlayerStats.Instance != null)
+                        {
+                            var abCtrl = PlayerStats.Instance.GetComponent<UnitAbilityController>()
+                                ?? PlayerStats.Instance.gameObject.AddComponent<UnitAbilityController>();
+                            abCtrl.AddAbility(_abilityData);
+                        }
+                    }
                     break;
             }
         }

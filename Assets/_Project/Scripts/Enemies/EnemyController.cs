@@ -1,12 +1,16 @@
 using UnityEngine;
-using Project_D.Player;
 using Project_D.Combat;
+using Project_D.Combat.Abilities;
+using Project_D.Player;
+using Project_D.Enemies.Attacks;
 
 namespace Project_D.Enemies
 {
     [RequireComponent(typeof(Rigidbody2D))]
     public class EnemyController : MonoBehaviour
     {
+        private const int MAX_ATTACK_SLOTS = 8;
+
         [Header("Data Configuration")]
         [SerializeField] private EnemyDataSO _data;
         private GameObject _prefabOrigin;
@@ -19,13 +23,18 @@ namespace Project_D.Enemies
         [SerializeField] private float _flashDuration = 0.08f;
         [SerializeField] private float _knockbackDecay = 18f;
 
-        [Header("Attack Settings")]
-        [Tooltip("Khoảng thời gian tối thiểu giữa 2 lần gây sát thương va chạm (giây)")]
+        [Header("Contact Attack Settings")]
+        [Tooltip("Khoảng thời gian tối thiểu giữa 2 lần gây sát thương chạm thân (giây)")]
         [SerializeField] private float _attackInterval = 1f;
         private float _attackTimer = 0f;
-        private float _specialSkillTimer = 3f;
-        private bool _isExploding = false;
-        private Coroutine _explodeCoroutine;
+        private float _spawnGraceTimer = 0f;
+
+        // Hệ thống đòn tấn công OOP theo từng slot độc lập trên mỗi instance quái (Zero-GC)
+        private readonly EnemyAttackRuntime[] _attackRuntimes = new EnemyAttackRuntime[MAX_ATTACK_SLOTS];
+        private int _activeAttackIndex = -1;
+        private bool _isTelegraphing = false;
+        private EnemyTelegraphIndicator _telegraphIndicator;
+        private Transform _primaryTarget;
 
         [Header("Health Settings")]
         [SerializeField] private int _maxHealth = 30;
@@ -36,7 +45,7 @@ namespace Project_D.Enemies
 
         private Rigidbody2D _rb;
         private Transform _playerTransform;
-        private Player.PlayerController _playerController;
+        private PlayerController _playerController;
         private Material _originalMaterial;
         private Coroutine _flashCoroutine;
         private Vector2 _knockbackVelocity;
@@ -45,36 +54,102 @@ namespace Project_D.Enemies
         private CircleCollider2D _hitboxTrigger;
         private Collider2D _playerCol;
         private bool _isDead = false;
+        private CombatStatusReceiver _statusReceiver;
+        private Core.UnitStateSpriteAnimator _stateAnimator;
+        private UnitAbilityController _abilityController;
 
-        // TRỤ CỘT 2: KHÓA MỤC TIÊU CÓ ĐỘ TRỄ (STICKY TARGET / ANTI-JITTER)
+        // Khóa mục tiêu có độ trễ (Sticky Target / Anti-Jitter)
         private Project_D.Minions.MinionController _lockedMinion;
         private float _targetLockTimer = 0f;
+        private int _slotSeed;
+        private float _flipCooldownTimer;
+        private ContactFilter2D _enemySepFilter;
+        private static int _nextSlotSeed;
+        private static readonly System.Collections.Generic.List<Collider2D> _enemySepBuffer = new System.Collections.Generic.List<Collider2D>(16);
 
-        // Observer Pattern: RoomController lắng nghe để đếm tiến độ Wave
         public static event System.Action<EnemyController> OnEnemyDied;
 
+        private static PhysicsMaterial2D _sharedFrictionlessMaterial;
+        private WaitForSeconds _cachedFlashWait;
+        private float _cachedFlashDuration = -1f;
+        private Transform _cachedTargetTransform;
+        private Collider2D _cachedTargetCol;
+
         public EnemyDataSO Data => _data;
+        public int MaxHealth => _maxHealth;
         public bool IsDead => _isDead;
+        public bool SandboxInfiniteHealth { get; set; }
+        public bool SandboxFreezeMovement { get; set; }
+        public bool SandboxDisableAttacks { get; set; }
+        public bool IsAiFrozen
+        {
+            get => SandboxFreezeMovement && SandboxDisableAttacks;
+            set
+            {
+                SandboxFreezeMovement = value;
+                SandboxDisableAttacks = value;
+            }
+        }
+        public Transform CurrentPrimaryTarget => _primaryTarget;
+        public Vector2 FacingDirection => (_spriteRenderer != null && _spriteRenderer.flipX) ? Vector2.left : Vector2.right;
+
+        private bool IsBossOrMiniBoss => _data != null && _data.IsBossOrMiniBoss;
 
         public void Initialize(EnemyDataSO data, GameObject prefabOrigin)
         {
             _data = data;
             _prefabOrigin = prefabOrigin;
             _isDead = false;
-            _isExploding = false;
+            SandboxInfiniteHealth = false;
+            SandboxFreezeMovement = false;
+            SandboxDisableAttacks = false;
+            ResetCombatRuntimeState();
 
             if (_col != null) _col.enabled = true;
             if (_hitboxTrigger != null) _hitboxTrigger.enabled = true;
 
+            ApplyDataStats();
+            _attackTimer = 0f;
+        }
+
+        private void EnsureAbilityController()
+        {
+            if (_abilityController == null)
+            {
+                _abilityController = GetComponent<UnitAbilityController>() ?? gameObject.AddComponent<UnitAbilityController>();
+            }
+            _abilityController.ConfigureOwner(
+                CombatFaction.Enemy,
+                () => _currentHealth,
+                () => _maxHealth,
+                () => _data != null ? _data.ContactDamage : 8,
+                Heal);
+        }
+
+        public void Heal(int amount)
+        {
+            if (_isDead || amount <= 0) return;
+            _currentHealth = Mathf.Min(_maxHealth, _currentHealth + amount);
+        }
+
+        private void ApplyDataStats()
+        {
+            EnsureAbilityController();
+            _abilityController.SetAbilities(_data != null ? _data.PassiveAbilities : null);
+
             if (_data != null)
             {
                 _moveSpeed = _data.MoveSpeed;
-                _maxHealth = _data.MaxHealth;
+                _maxHealth = Mathf.Max(1, Mathf.RoundToInt((_data.MaxHealth + _abilityController.FlatMaxHealthBonus) * (1f + _abilityController.MaxHealthAddPercent)));
                 _currentHealth = _maxHealth;
                 _attackInterval = _data.AttackInterval;
+                _spawnGraceTimer = _data.SpawnAttackGrace;
             }
-            _attackTimer = 0f;
-            _specialSkillTimer = 3f;
+            else
+            {
+                _currentHealth = _maxHealth;
+                _spawnGraceTimer = 0.45f;
+            }
         }
 
         private void Awake()
@@ -84,22 +159,23 @@ namespace Project_D.Enemies
             _rb.freezeRotation = true;
             _rb.mass = 1f;
 
-            // Khởi tạo Collider vật lý:
-            // Tiếp xúc va chạm chuẩn, không loại trừ layer nào để Player và Enemy chạm nhau mà không đi xuyên qua
             var circleCols = GetComponents<CircleCollider2D>();
             _col = circleCols.Length > 0 ? circleCols[0] : GetComponent<Collider2D>();
             if (_col != null)
             {
-                var frictionlessMat = new PhysicsMaterial2D("Frictionless_Enemy")
+                if (_sharedFrictionlessMaterial == null)
                 {
-                    friction = 0f,
-                    bounciness = 0f
-                };
-                _col.sharedMaterial = frictionlessMat;
+                    _sharedFrictionlessMaterial = new PhysicsMaterial2D("Frictionless_Enemy")
+                    {
+                        friction = 0f,
+                        bounciness = 0f
+                    };
+                }
+                _col.sharedMaterial = _sharedFrictionlessMaterial;
                 _col.excludeLayers = 0;
             }
+            _statusReceiver = GetComponent<CombatStatusReceiver>();
 
-            // Nếu Prefab có sẵn collider thứ 2 làm Trigger thì hỗ trợ tương thích
             if (circleCols.Length > 1)
             {
                 _hitboxTrigger = circleCols[1];
@@ -111,13 +187,20 @@ namespace Project_D.Enemies
             {
                 _spriteRenderer = GetComponent<SpriteRenderer>();
             }
+            _stateAnimator = GetComponent<Core.UnitStateSpriteAnimator>();
+            EnsureAbilityController();
+            _slotSeed = _nextSlotSeed++;
+
+            _enemySepFilter = new ContactFilter2D();
+            _enemySepFilter.SetLayerMask(1 << gameObject.layer);
+            _enemySepFilter.useLayerMask = true;
+            _enemySepFilter.useTriggers = false;
 
             if (_spriteRenderer != null)
             {
                 _originalMaterial = _spriteRenderer.sharedMaterial;
             }
 
-            // Tự động tìm Shader Flash nếu _flashMaterial chưa gán trong Inspector
             if (_flashMaterial == null)
             {
                 var flashShader = Shader.Find("Project_D/SpriteWhiteFlash");
@@ -137,32 +220,13 @@ namespace Project_D.Enemies
         private void OnEnable()
         {
             _isDead = false;
-            _isExploding = false;
-            _specialSkillTimer = 3f;
-
-            if (_explodeCoroutine != null)
-            {
-                StopCoroutine(_explodeCoroutine);
-                _explodeCoroutine = null;
-            }
+            ResetCombatRuntimeState();
 
             if (_col != null) _col.enabled = true;
             if (_hitboxTrigger != null) _hitboxTrigger.enabled = true;
 
-            if (_data != null)
-            {
-                _moveSpeed = _data.MoveSpeed;
-                _maxHealth = _data.MaxHealth;
-                _currentHealth = _maxHealth;
-                _attackInterval = _data.AttackInterval;
-            }
-            else
-            {
-                _currentHealth = _maxHealth;
-            }
-
+            ApplyDataStats();
             _attackTimer = 0f;
-
             _knockbackTimer = 0f;
             _knockbackVelocity = Vector2.zero;
 
@@ -178,6 +242,8 @@ namespace Project_D.Enemies
 
             _lockedMinion = null;
             _targetLockTimer = 0f;
+            _primaryTarget = null;
+            if (_stateAnimator != null) _stateAnimator.ResetToIdle();
         }
 
         private void OnDisable()
@@ -188,12 +254,7 @@ namespace Project_D.Enemies
                 _lockedMinion = null;
             }
 
-            if (_explodeCoroutine != null)
-            {
-                StopCoroutine(_explodeCoroutine);
-                _explodeCoroutine = null;
-            }
-            _isExploding = false;
+            CancelActiveTelegraphs();
 
             if (_flashCoroutine != null)
             {
@@ -214,13 +275,12 @@ namespace Project_D.Enemies
 
         private void Start()
         {
-            // Tìm Player 1 lần duy nhất lúc khởi động
             FindPlayer();
         }
 
         private void FindPlayer()
         {
-            var player = Object.FindAnyObjectByType<PlayerController>();
+            var player = PlayerController.Instance;
             if (player != null)
             {
                 _playerTransform = player.transform;
@@ -231,70 +291,290 @@ namespace Project_D.Enemies
 
         private void FixedUpdate()
         {
-            // 0. Giảm thời gian hồi chiêu
-            if (_attackTimer > 0f)
-            {
-                _attackTimer -= Time.fixedDeltaTime;
-            }
+            float dt = Time.fixedDeltaTime;
 
-            if (_specialSkillTimer > 0f)
-            {
-                _specialSkillTimer -= Time.fixedDeltaTime;
-            }
+            if (_spawnGraceTimer > 0f) _spawnGraceTimer -= dt;
+            if (_attackTimer > 0f) _attackTimer -= dt;
+            if (_targetLockTimer > 0f) _targetLockTimer -= dt;
+            if (_flipCooldownTimer > 0f) _flipCooldownTimer -= dt;
 
-            // Đếm ngược thời gian khóa mục tiêu chống rung lắc (Sticky Target)
-            if (_targetLockTimer > 0f)
-            {
-                _targetLockTimer -= Time.fixedDeltaTime;
-            }
+            TickAttackCooldowns(dt);
 
-            // 1. Nếu đang nổ (Shadow Bomber fuse) hoặc đã chết: đứng yên
-            if (_isExploding || _isDead)
+            if (_isDead)
             {
                 _rb.linearVelocity = Vector2.zero;
                 return;
             }
 
-            // 2. Nếu đang trong thời gian bị đẩy lùi thì nhận lực knockback, sau đó tự hồi phục di chuyển
-            if (_knockbackTimer > 0f)
+            if (SandboxDisableAttacks && _activeAttackIndex >= 0)
             {
-                _knockbackTimer -= Time.fixedDeltaTime;
-                _rb.linearVelocity = _knockbackVelocity;
-                _knockbackVelocity = Vector2.MoveTowards(_knockbackVelocity, Vector2.zero, _knockbackDecay * Time.fixedDeltaTime);
+                CancelActiveTelegraphs();
             }
-            // 3. Nếu người chơi di chuyển đâm vào quái (trừ Boss/MiniBoss không bị đẩy)
+
+            if (_playerTransform == null)
+            {
+                FindPlayer();
+            }
+
+            _primaryTarget = GetNearestTarget();
+
+            // 1. Cập nhật đòn đang gồng báo hiệu (Windup)
+            bool movementLockedByAttack = false;
+            if (!SandboxDisableAttacks && _activeAttackIndex >= 0)
+            {
+                movementLockedByAttack = TickActiveWindup(dt);
+            }
+
+            // 2. Di chuyển, đứng yên tụ lực, hoặc đóng băng vị trí trong Sandbox
+            if (SandboxFreezeMovement)
+            {
+                _rb.linearVelocity = Vector2.zero;
+                if (!SandboxDisableAttacks && _activeAttackIndex < 0 && _spawnGraceTimer <= 0f && _primaryTarget != null)
+                {
+                    float distToTarget = Vector2.Distance(transform.position, _primaryTarget.position);
+                    TryStartBestAttack(_primaryTarget, distToTarget);
+                }
+            }
+            else if (movementLockedByAttack || _isTelegraphing)
+            {
+                _rb.linearVelocity = Vector2.zero;
+            }
+            else if (_knockbackTimer > 0f)
+            {
+                _knockbackTimer -= dt;
+                _rb.linearVelocity = _knockbackVelocity;
+                _knockbackVelocity = Vector2.MoveTowards(_knockbackVelocity, Vector2.zero, _knockbackDecay * dt);
+            }
             else if (!IsBossOrMiniBoss && HandlePlayerPushAside())
             {
-                // Unstuck and slide if against wall
+                // Tự dạt sang hai bên khi người chơi lách qua
             }
             else
             {
-                Move();
+                // 3. Thử kích hoạt một đòn đánh phù hợp nếu đang rảnh
+                if (!SandboxDisableAttacks && _activeAttackIndex < 0 && _spawnGraceTimer <= 0f && _primaryTarget != null)
+                {
+                    float distToTarget = Vector2.Distance(transform.position, _primaryTarget.position);
+                    if (TryStartBestAttack(_primaryTarget, distToTarget) && _isTelegraphing)
+                    {
+                        _rb.linearVelocity = Vector2.zero;
+                        Dungeon.Room.RoomBoundaryValidator.ValidateAndUnstuck(transform, 0.4f, _rb);
+                        return;
+                    }
+                }
+
+                Move(_primaryTarget);
             }
 
-            // 4. Kỹ năng đặc biệt của Boss / Mini-Boss
-            HandleBossSkills();
-
-            // Chống kẹt tường và ngăn quái văng ra ngoài phòng (kể cả khi bị knockback cực mạnh)
-            Project_D.Dungeon.Room.RoomBoundaryValidator.ValidateAndUnstuck(transform, 0.4f, _rb);
+            Dungeon.Room.RoomBoundaryValidator.ValidateAndUnstuck(transform, 0.4f, _rb);
         }
-
-        private bool IsBossOrMiniBoss => _data != null && _data.IsBossOrMiniBoss;
 
         private void Update()
         {
+            if (!_isDead && _abilityController != null)
+            {
+                _abilityController.Tick(Time.deltaTime);
+            }
+
             HandleFlip();
+            if (_stateAnimator != null && !_isDead)
+            {
+                _stateAnimator.SetMoving(_rb != null && _rb.linearVelocity.sqrMagnitude > 0.16f);
+            }
         }
+
+        // =========================================================================
+        // MODULAR ATTACK PIPELINE (EnemyAttackSO + EnemyAttackRuntime)
+        // =========================================================================
+
+        private void ResetCombatRuntimeState()
+        {
+            CancelActiveTelegraphs();
+            for (int i = 0; i < MAX_ATTACK_SLOTS; i++)
+            {
+                _attackRuntimes[i].Reset();
+            }
+        }
+
+        private void TickAttackCooldowns(float dt)
+        {
+            for (int i = 0; i < MAX_ATTACK_SLOTS; i++)
+            {
+                if (_attackRuntimes[i].CooldownRemaining > 0f)
+                {
+                    _attackRuntimes[i].CooldownRemaining -= dt;
+                }
+            }
+        }
+
+        private bool TickActiveWindup(float dt)
+        {
+            var attacks = _data != null ? _data.Attacks : null;
+            if (attacks == null || _activeAttackIndex >= attacks.Count || attacks[_activeAttackIndex] == null)
+            {
+                CancelActiveTelegraphs();
+                return false;
+            }
+
+            var attack = attacks[_activeAttackIndex];
+            ref EnemyAttackRuntime runtime = ref _attackRuntimes[_activeAttackIndex];
+            runtime.WindupElapsed += dt;
+
+            float windupDuration = attack.WindupDuration;
+            float progress01 = Mathf.Clamp01(runtime.WindupElapsed / windupDuration);
+            bool showTelegraph = IsBossOrMiniBoss || attack.ShowDangerTelegraph;
+            attack.UpdateWindup(this, showTelegraph ? EnsureTelegraphIndicator() : null, ref runtime, progress01);
+            if (_stateAnimator != null) _stateAnimator.SetAttackWindupProgress(progress01);
+
+            if (runtime.WindupElapsed >= windupDuration)
+            {
+                if (_telegraphIndicator != null)
+                {
+                    _telegraphIndicator.Hide();
+                }
+
+                int finishedIdx = _activeAttackIndex;
+                _activeAttackIndex = -1;
+                _isTelegraphing = false;
+                runtime.IsWindingUp = false;
+                runtime.CooldownRemaining = attack.Cooldown;
+
+                if (_stateAnimator != null) _stateAnimator.PlayAttack(startAtReleaseFrame: true);
+                attack.Execute(this, _primaryTarget, ref _attackRuntimes[finishedIdx]);
+                return false;
+            }
+
+            return attack.LockMovementDuringWindup;
+        }
+
+        private bool TryStartBestAttack(Transform target, float distToTarget)
+        {
+            var attacks = _data != null ? _data.Attacks : null;
+            if (attacks == null || attacks.Count == 0) return false;
+
+            int count = Mathf.Min(attacks.Count, MAX_ATTACK_SLOTS);
+            int highestPriority = int.MinValue;
+            float totalWeight = 0f;
+
+            // Lượt 1: tìm Priority cao nhất trong các đòn sẵn sàng
+            for (int i = 0; i < count; i++)
+            {
+                var atk = attacks[i];
+                if (atk == null || _attackRuntimes[i].CooldownRemaining > 0f) continue;
+                if (!atk.CanTrigger(this, target, distToTarget)) continue;
+
+                if (atk.Priority > highestPriority)
+                {
+                    highestPriority = atk.Priority;
+                    totalWeight = atk.Weight;
+                }
+                else if (atk.Priority == highestPriority)
+                {
+                    totalWeight += atk.Weight;
+                }
+            }
+
+            if (highestPriority == int.MinValue) return false;
+
+            // Lượt 2: chọn ngẫu nhiên theo Weight trong nhóm cùng Priority cao nhất (Zero-GC)
+            float roll = Random.Range(0f, totalWeight);
+            float accum = 0f;
+            int chosenIndex = -1;
+
+            for (int i = 0; i < count; i++)
+            {
+                var atk = attacks[i];
+                if (atk == null || atk.Priority != highestPriority || _attackRuntimes[i].CooldownRemaining > 0f) continue;
+                if (!atk.CanTrigger(this, target, distToTarget)) continue;
+
+                accum += atk.Weight;
+                chosenIndex = i;
+                if (roll <= accum) break;
+            }
+
+            if (chosenIndex < 0) return false;
+
+            var chosenAttack = attacks[chosenIndex];
+            _activeAttackIndex = chosenIndex;
+            _attackRuntimes[chosenIndex].IsWindingUp = true;
+            _attackRuntimes[chosenIndex].WindupElapsed = 0f;
+            _isTelegraphing = chosenAttack.LockMovementDuringWindup;
+            chosenAttack.BeginWindup(this, target, ref _attackRuntimes[chosenIndex]);
+            return true;
+        }
+
+        private EnemyTelegraphIndicator EnsureTelegraphIndicator()
+        {
+            if (_telegraphIndicator == null)
+            {
+                _telegraphIndicator = GetComponent<EnemyTelegraphIndicator>() ?? gameObject.AddComponent<EnemyTelegraphIndicator>();
+            }
+            return _telegraphIndicator;
+        }
+
+        private void CancelActiveTelegraphs()
+        {
+            if (_activeAttackIndex >= 0 && _activeAttackIndex < MAX_ATTACK_SLOTS)
+            {
+                if (_attackRuntimes[_activeAttackIndex].ActiveWindupVfx != null)
+                {
+                    _attackRuntimes[_activeAttackIndex].ActiveWindupVfx.Despawn();
+                    _attackRuntimes[_activeAttackIndex].ActiveWindupVfx = null;
+                }
+                _attackRuntimes[_activeAttackIndex].IsWindingUp = false;
+                _attackRuntimes[_activeAttackIndex].WindupElapsed = 0f;
+            }
+
+            _activeAttackIndex = -1;
+            _isTelegraphing = false;
+            if (_stateAnimator != null && !_isDead) _stateAnimator.ResetToIdle();
+
+            if (_telegraphIndicator != null)
+            {
+                _telegraphIndicator.Hide();
+            }
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = Color.white;
+            }
+        }
+
+        public void SetFacingFromDirection(float dirX)
+        {
+            if (_spriteRenderer == null || Mathf.Abs(dirX) <= 0.08f) return;
+            bool nextFlip = dirX < 0f;
+            if (_spriteRenderer.flipX != nextFlip)
+            {
+                _spriteRenderer.flipX = nextFlip;
+                _flipCooldownTimer = 0.15f;
+            }
+        }
+
+        public void SetTintColor(Color color)
+        {
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = color;
+            }
+        }
+
+        public void TriggerHitFlash() => FlashWhite();
+
+        public void TriggerSelfDestruct() => Die();
+
+        // =========================================================================
+        // TARGETING & MOVEMENT (FLOWFIELD + STICKY TARGET + MINION TAUNT)
+        // =========================================================================
 
         private Transform GetNearestTarget()
         {
-            // 1. Kiểm tra mục tiêu đã khóa (Sticky Target): Giữ vững mục tiêu trong 1.5s để chống rung lắc (anti-jitter)
             if (_lockedMinion != null)
             {
                 if (_lockedMinion.IsAlive && _lockedMinion.gameObject.activeInHierarchy && _targetLockTimer > 0f)
                 {
                     float distSqr = ((Vector2)_lockedMinion.transform.position - (Vector2)transform.position).sqrMagnitude;
-                    if (distSqr <= 64f) // Trong cự ly 8m, tiếp tục kiên định truy đuổi con lính này
+                    if (distSqr <= 64f)
                     {
                         return _lockedMinion.transform;
                     }
@@ -305,11 +585,11 @@ namespace Project_D.Enemies
             }
 
             Transform nearest = _playerTransform;
-            float minSqrDist = _playerTransform != null ? ((Vector2)_playerTransform.position - (Vector2)transform.position).sqrMagnitude : float.MaxValue;
+            float minSqrDist = _playerTransform != null
+                ? ((Vector2)_playerTransform.position - (Vector2)transform.position).sqrMagnitude
+                : float.MaxValue;
             Project_D.Minions.MinionController bestMinion = null;
 
-            // 2. Tìm kiếm mục tiêu - ƯU TIÊN LÍNH TỐI ĐA (Minions Taunt Priority)
-            // Lính sinh ra để thu hút quái và phân tán áp lực cho người chơi nên được nhân hệ số ưu tiên cao
             if (Project_D.Minions.MinionManager.Instance != null)
             {
                 var minions = Project_D.Minions.MinionManager.Instance.ActiveMinions;
@@ -319,8 +599,6 @@ namespace Project_D.Enemies
                     if (m != null && m.IsAlive)
                     {
                         float sqrD = ((Vector2)m.transform.position - (Vector2)transform.position).sqrMagnitude;
-
-                        // Lính còn chỗ nhận quái được giảm 55% khoảng cách biểu kiến (hút quái mạnh hơn Player gấp đôi)
                         float weightedDist = m.CanAcceptMoreAttackers ? sqrD * 0.45f : sqrD;
 
                         if (weightedDist < minSqrDist)
@@ -333,7 +611,6 @@ namespace Project_D.Enemies
                 }
             }
 
-            // 3. Đăng ký nhận vé và khóa mục tiêu nếu chọn được Lính
             if (bestMinion != null)
             {
                 if (_lockedMinion != bestMinion)
@@ -342,91 +619,79 @@ namespace Project_D.Enemies
                     _lockedMinion = bestMinion;
                     _lockedMinion.RegisterAttacker(this);
                 }
-                _targetLockTimer = 1.5f; // Khóa 1.5s
+                _targetLockTimer = 1.5f;
                 return _lockedMinion.transform;
             }
-            else
+            else if (_lockedMinion != null)
             {
-                if (_lockedMinion != null)
-                {
-                    _lockedMinion.UnregisterAttacker(this);
-                    _lockedMinion = null;
-                }
+                _lockedMinion.UnregisterAttacker(this);
+                _lockedMinion = null;
             }
 
             return nearest;
         }
 
-        private void Move()
+        private void Move(Transform nearestTarget)
         {
-            if (_playerTransform == null)
+            if (nearestTarget == null)
             {
-                FindPlayer();
+                _rb.linearVelocity = Vector2.zero;
                 return;
             }
 
-            Transform nearestTarget = GetNearestTarget();
-            if (nearestTarget == null) return;
-
             float distToTarget = Vector2.Distance(transform.position, nearestTarget.position);
 
-            // A. Quái cảm tử phát nổ (Shadow Bomber)
-            if (_data != null && _data.AttackMethod == EnemyAttackMethod.Explode)
+            // Giữ khoảng cách cho quái tầm xa / pháp sư nếu cấu hình PreferredKeepDistance > 0
+            if (_data != null && _data.PreferredKeepDistance > 0f &&
+                Dungeon.Room.RoomBoundaryValidator.HasLineOfSight(transform.position, nearestTarget.position))
             {
-                float triggerRadius = _data.AttackRange > 0f ? _data.AttackRange : 1.2f;
-                if (distToTarget <= triggerRadius && !_isExploding)
+                if (distToTarget < _data.PreferredKeepDistance * 0.65f)
                 {
-                    _explodeCoroutine = StartCoroutine(ExplodeSequenceRoutine());
+                    float retreatMult = (_statusReceiver != null ? _statusReceiver.SpeedMultiplier : 1f)
+                                        * (_abilityController != null ? _abilityController.MoveSpeedMultiplier : 1f);
+                    Vector2 retreatDir = ((Vector2)transform.position - (Vector2)nearestTarget.position).normalized;
+                    _rb.linearVelocity = retreatDir * (_moveSpeed * 0.6f * retreatMult);
+                    return;
+                }
+                if (distToTarget <= _data.PreferredKeepDistance)
+                {
+                    _rb.linearVelocity = Vector2.zero;
                     return;
                 }
             }
 
-            // B. Quái bắn xa (Ranged Cultist, Void Watcher, Necromancer King...)
-            if (_data != null && _data.AttackMethod == EnemyAttackMethod.Ranged && _data.AttackRange > 0f)
-            {
-                if (distToTarget <= _data.AttackRange)
-                {
-                    // Đủ cự ly: Tấn công tầm xa khi hết cooldown
-                    if (_attackTimer <= 0f)
-                    {
-                        FireProjectileAtTarget(nearestTarget);
-                        _attackTimer = _attackInterval;
-                    }
-
-                    // Nếu mục tiêu áp sát quá gần (< 45% cự ly bắn): lùi nhẹ để giữ khoảng cách (Kite)
-                    if (distToTarget < _data.AttackRange * 0.45f)
-                    {
-                        Vector2 retreatDir = ((Vector2)transform.position - (Vector2)nearestTarget.position).normalized;
-                        _rb.linearVelocity = retreatDir * (_moveSpeed * 0.6f);
-                    }
-                    else
-                    {
-                        _rb.linearVelocity = Vector2.zero;
-                    }
-                    return;
-                }
-            }
-
+            Vector2 separation = CalculateEnemySeparationForce();
             Vector2 moveDirection = Vector2.zero;
+            float arrivalSlowdown = 1f;
 
-            // 1. Khi ở cự ly giáp mặt cận chiến (<= 3.0m):
-            // - Nếu mục tiêu là Lính: Di chuyển về vị trí VỆ TINH BAO VÂY (Surround Slot) để quây tròn quanh lính, chống đè lên nhau
-            // - Nếu mục tiêu là Player: Di chuyển trực diện áp sát
-            if (nearestTarget != null && distToTarget <= 3.0f)
+            if (distToTarget <= 3.0f)
             {
+                Vector2 desiredGoal;
                 if (_lockedMinion != null && nearestTarget == _lockedMinion.transform)
                 {
-                    Vector2 surroundSlot = _lockedMinion.GetSurroundSlot(GetHashCode());
-                    Vector2 toSlot = surroundSlot - (Vector2)transform.position;
-                    moveDirection = toSlot.sqrMagnitude > 0.05f ? toSlot.normalized : ((Vector2)nearestTarget.position - (Vector2)transform.position).normalized;
+                    desiredGoal = _lockedMinion.GetSurroundSlot(_slotSeed);
                 }
                 else
                 {
-                    moveDirection = ((Vector2)nearestTarget.position - (Vector2)transform.position).normalized;
+                    desiredGoal = GetTargetSurroundSlot(nearestTarget.position, 0.90f);
+                }
+
+                desiredGoal = Dungeon.Room.RoomBoundaryValidator.GetNearestWalkablePosition(desiredGoal);
+                Vector2 toGoal = desiredGoal - (Vector2)transform.position;
+                float distToGoal = toGoal.magnitude;
+                if (distToGoal <= 0.16f && separation.sqrMagnitude < 0.04f)
+                {
+                    // Đã đứng ổn định vào vị trí vây quanh -> triệt tiêu trượt giật
+                    _rb.linearVelocity = Vector2.MoveTowards(_rb.linearVelocity, Vector2.zero, 18f * Time.fixedDeltaTime);
+                    return;
+                }
+
+                if (distToGoal > 0.001f)
+                {
+                    arrivalSlowdown = distToGoal <= 0.16f ? 0f : Mathf.Clamp01(distToGoal / 0.45f);
+                    moveDirection = toGoal / distToGoal;
                 }
             }
-            // 2. Khi ở ngoài tầm cận chiến (> 3.0m) hoặc di chuyển từ xa trong hầm ngục:
-            // 100% đi theo Lưới Quái toàn cục (dẫn tự nhiên qua mọi ngóc ngách tới Lính hoặc Player)
             else if (FlowField.FlowFieldManager.Instance != null)
             {
                 Vector2 flowDir = FlowField.FlowFieldManager.Instance.GetFlowDirection(transform.position);
@@ -436,78 +701,128 @@ namespace Project_D.Enemies
                 }
             }
 
-            // 3. Dự phòng: Nếu quái đứng ngoài tầm lưới FlowField thì chạy về phía mục tiêu gần nhất (Người chơi hoặc Lính)
-            if (moveDirection == Vector2.zero)
+            if (moveDirection == Vector2.zero && arrivalSlowdown > 0f)
             {
-                if (nearestTarget != null)
+                Vector2 toTarget = (Vector2)nearestTarget.position - (Vector2)transform.position;
+                moveDirection = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : Vector2.zero;
+            }
+
+            Vector2 combinedDir = moveDirection * arrivalSlowdown + separation * 0.55f;
+            if (combinedDir.sqrMagnitude > 1f) combinedDir.Normalize();
+
+            ApplyContactSeparationLimit(nearestTarget, ref combinedDir);
+            float moveMult = (_statusReceiver != null ? _statusReceiver.SpeedMultiplier : 1f)
+                             * (_abilityController != null ? _abilityController.MoveSpeedMultiplier : 1f);
+            Vector2 extVel = _statusReceiver != null ? _statusReceiver.ExternalVelocity : Vector2.zero;
+            Vector2 targetVel = combinedDir * (_moveSpeed * moveMult) + extVel;
+            _rb.linearVelocity = Vector2.MoveTowards(_rb.linearVelocity, targetVel, Mathf.Max(_moveSpeed, 3f) * 10f * Time.fixedDeltaTime);
+        }
+
+        private Vector2 GetTargetSurroundSlot(Vector3 targetPos, float radius)
+        {
+            int slotIndex = Mathf.Abs(_slotSeed) % 8;
+            float angle = slotIndex * (Mathf.PI * 2f / 8f);
+            return (Vector2)targetPos + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        private Vector2 CalculateEnemySeparationForce()
+        {
+            const float sepRadius = 0.72f;
+            _enemySepBuffer.Clear();
+            int count = Physics2D.OverlapCircle(transform.position, sepRadius, _enemySepFilter, _enemySepBuffer);
+            if (count <= 1) return Vector2.zero;
+
+            Vector2 force = Vector2.zero;
+            int neighbors = 0;
+            Vector2 myPos = transform.position;
+
+            for (int i = 0; i < count; i++)
+            {
+                var c = _enemySepBuffer[i];
+                if (c == null || c.gameObject == gameObject) continue;
+                if (((1 << c.gameObject.layer) & _enemySepFilter.layerMask.value) == 0) continue;
+
+                Vector2 diff = myPos - (Vector2)c.transform.position;
+                float dist = diff.magnitude;
+                if (dist > 0.001f && dist < sepRadius)
                 {
-                    Vector2 toTarget = (Vector2)nearestTarget.position - (Vector2)transform.position;
-                    moveDirection = toTarget.normalized;
+                    float strength = 1f - (dist / sepRadius);
+                    force += (diff / dist) * strength;
+                    neighbors++;
                 }
             }
 
-            // 3. Ngăn quái đâm xuyên tâm hoặc đẩy mục tiêu khi đã tiếp xúc mép collider (Người chơi hoặc Lính)
-            Transform currentTarget = nearestTarget;
-            if (currentTarget != null)
+            if (neighbors > 0) force /= neighbors;
+            return force;
+        }
+
+        private void ApplyContactSeparationLimit(Transform currentTarget, ref Vector2 moveDirection)
+        {
+            if (currentTarget == null) return;
+
+            Collider2D targetCol;
+            if (currentTarget == _playerTransform && _playerCol != null)
             {
-                Collider2D targetCol = currentTarget.GetComponent<Collider2D>();
-                float targetRadius = 0.5f;
-                Vector2 targetColOffset = Vector2.zero;
-                if (targetCol is CircleCollider2D tCircle)
+                targetCol = _playerCol;
+            }
+            else
+            {
+                if (_cachedTargetTransform != currentTarget)
                 {
-                    targetRadius = tCircle.radius * currentTarget.lossyScale.x;
-                    targetColOffset = tCircle.offset;
+                    _cachedTargetTransform = currentTarget;
+                    _cachedTargetCol = currentTarget.GetComponent<Collider2D>();
                 }
-                else if (targetCol != null)
-                {
-                    targetRadius = targetCol.bounds.extents.x;
-                }
+                targetCol = _cachedTargetCol;
+            }
+            float targetRadius = 0.5f;
+            Vector2 targetColOffset = Vector2.zero;
+            if (targetCol is CircleCollider2D tCircle)
+            {
+                targetRadius = tCircle.radius * currentTarget.lossyScale.x;
+                targetColOffset = tCircle.offset;
+            }
+            else if (targetCol != null)
+            {
+                targetRadius = targetCol.bounds.extents.x;
+            }
 
-                float myRadius = 0.15f;
-                Vector2 myColOffset = Vector2.zero;
-                if (_col is CircleCollider2D myCircle)
-                {
-                    myRadius = myCircle.radius * transform.lossyScale.x;
-                    myColOffset = myCircle.offset;
-                }
-                else if (_col != null)
-                {
-                    myRadius = _col.bounds.extents.x;
-                }
+            float myRadius = 0.15f;
+            Vector2 myColOffset = Vector2.zero;
+            if (_col is CircleCollider2D myCircle)
+            {
+                myRadius = myCircle.radius * transform.lossyScale.x;
+                myColOffset = myCircle.offset;
+            }
+            else if (_col != null)
+            {
+                myRadius = _col.bounds.extents.x;
+            }
 
-                // Khoảng cách chạm mép collider thực tế của 2 thực thể
-                float contactDistance = targetRadius + myRadius + 0.05f;
+            float contactDistance = targetRadius + myRadius + 0.05f;
+            Vector2 enemyCenter = (Vector2)transform.position + myColOffset;
+            Vector2 targetCenter = (Vector2)currentTarget.position + targetColOffset;
+            Vector2 toTarget = targetCenter - enemyCenter;
+            float currentDistToTarget = toTarget.magnitude;
 
-                Vector2 enemyCenter = (Vector2)transform.position + myColOffset;
-                Vector2 targetCenter = (Vector2)currentTarget.position + targetColOffset;
-                Vector2 toTarget = targetCenter - enemyCenter;
-                float currentDistToTarget = toTarget.magnitude;
-
-                if (currentDistToTarget <= contactDistance && currentDistToTarget > 0.001f)
+            if (currentDistToTarget <= contactDistance && currentDistToTarget > 0.001f)
+            {
+                Vector2 dirToTarget = toTarget / currentDistToTarget;
+                float forwardDot = Vector2.Dot(moveDirection, dirToTarget);
+                if (forwardDot > 0f)
                 {
-                    Vector2 dirToTarget = toTarget / currentDistToTarget;
-                    float forwardDot = Vector2.Dot(moveDirection, dirToTarget);
-                    if (forwardDot > 0f)
+                    moveDirection -= dirToTarget * forwardDot;
+                    if (moveDirection.sqrMagnitude < 0.04f)
                     {
-                        // Triệt tiêu thành phần vector hướng vào mục tiêu: Quái dừng lực đẩy xô, duy trì tiếp xúc và tấn công
-                        moveDirection -= dirToTarget * forwardDot;
+                        moveDirection = Vector2.zero;
                     }
                 }
             }
-
-            // Đẩy quái di chuyển bằng vận tốc vật lý chuẩn Unity 6
-            _rb.linearVelocity = moveDirection * _moveSpeed;
         }
 
-        // Tự động dạt sang hai bên khi người chơi di chuyển đâm vào (chống kẹt, chống chặn đường)
         private bool HandlePlayerPushAside()
         {
             if (_playerTransform == null) return false;
-
-            if (_playerController == null)
-            {
-                _playerController = _playerTransform.GetComponent<Player.PlayerController>();
-            }
+            if (_playerController == null) _playerController = _playerTransform.GetComponent<PlayerController>();
 
             Vector2 playerVel = _playerController != null ? _playerController.CurrentVelocity : Vector2.zero;
             if (playerVel.sqrMagnitude < 0.1f) return false;
@@ -515,59 +830,71 @@ namespace Project_D.Enemies
             Vector2 toEnemy = (Vector2)transform.position - (Vector2)_playerTransform.position;
             float dist = toEnemy.magnitude;
 
-            // Bán kính nhường đường tính theo kích thước thực tế của người chơi và quái
             float playerRadius = (_playerCol is CircleCollider2D pc) ? pc.radius : 1.0f;
             float myRadius = (_col is CircleCollider2D mc) ? mc.radius : 0.15f;
             float pushRadius = playerRadius + myRadius + 0.45f;
 
-            if (dist < pushRadius && dist > 0.001f)
+            if (dist < pushRadius && dist > 0.001f && Vector2.Dot(playerVel.normalized, toEnemy.normalized) > 0.1f)
             {
-                if (Vector2.Dot(playerVel.normalized, toEnemy.normalized) > 0.1f)
-                {
-                    Vector2 lateralDir = Vector2.Perpendicular(playerVel.normalized);
-                    if (Vector2.Dot(lateralDir, toEnemy) < 0f) lateralDir = -lateralDir;
+                Vector2 lateralDir = Vector2.Perpendicular(playerVel.normalized);
+                if (Vector2.Dot(lateralDir, toEnemy) < 0f) lateralDir = -lateralDir;
 
-                    Vector2 pushDir = (lateralDir * 0.85f + toEnemy.normalized * 0.35f).normalized;
-                    float pushSpeed = Mathf.Max(playerVel.magnitude * 1.25f, 4.2f);
-                    _rb.linearVelocity = pushDir * pushSpeed;
-                    return true;
-                }
+                Vector2 pushDir = (lateralDir * 0.85f + toEnemy.normalized * 0.35f).normalized;
+                float pushSpeed = Mathf.Max(playerVel.magnitude * 1.25f, 4.2f);
+                _rb.linearVelocity = pushDir * pushSpeed;
+                return true;
             }
             return false;
         }
 
         private void HandleFlip()
         {
-            if (_spriteRenderer == null) return;
+            if (_spriteRenderer == null || _isTelegraphing || _flipCooldownTimer > 0f) return;
 
-            // Lật mặt Sprite theo chiều di chuyển X
-            if (_rb.linearVelocity.x > 0.05f)
+            bool shouldFaceTarget = _primaryTarget != null &&
+                (_rb.linearVelocity.sqrMagnitude < 0.36f ||
+                 ((Vector2)_primaryTarget.position - (Vector2)transform.position).sqrMagnitude <= 5.76f);
+
+            float dirX = shouldFaceTarget
+                ? (_primaryTarget.position.x - transform.position.x)
+                : _rb.linearVelocity.x;
+
+            float threshold = shouldFaceTarget ? 0.22f : 0.35f;
+            if (dirX > threshold && _spriteRenderer.flipX)
             {
                 _spriteRenderer.flipX = false;
+                _flipCooldownTimer = 0.15f;
             }
-            else if (_rb.linearVelocity.x < -0.05f)
+            else if (dirX < -threshold && !_spriteRenderer.flipX)
             {
                 _spriteRenderer.flipX = true;
+                _flipCooldownTimer = 0.15f;
             }
         }
 
-        // Tương thích ngược nếu chỉ truyền lượng sát thương
-        public void TakeDamage(int damage)
+        // =========================================================================
+        // DAMAGE, HIT FEEDBACK & DEATH
+        // =========================================================================
+
+        public void TakeDamage(int damage) => TakeDamage(damage, Vector2.zero, 0f, null, false);
+
+        public void TakeDamage(int damage, Vector2 hitDirection, float knockbackForce = 0f, GameObject attacker = null, bool isReactiveDamage = false)
         {
-            TakeDamage(damage, Vector2.zero, 0f);
-        }
+            if (_isDead || _currentHealth <= 0 || damage <= 0) return;
 
-        // Hàm nhận sát thương đầy đủ (sát thương, hướng đẩy lùi, lực giật)
-        public void TakeDamage(int damage, Vector2 hitDirection, float knockbackForce = 0f)
-        {
-            // BẢO VỆ CHỐNG SOFTLOCK: Nếu quái đã chết hoặc đang trong trạng thái hủy, bỏ qua mọi sát thương tiếp theo
-            if (_isDead || _currentHealth <= 0) return;
+            int effectiveDamage = _abilityController != null
+                ? _abilityController.ProcessIncomingDamage(damage, attacker, isReactiveDamage)
+                : damage;
 
-            _currentHealth -= damage;
-            Debug.Log($"<color=red>[ENEMY HIT]</color> {gameObject.name} bị trừ {damage} máu! Còn: {_currentHealth}/{_maxHealth}");
+            if (effectiveDamage <= 0)
+            {
+                FlashWhite();
+                return;
+            }
 
-            // 1. Áp dụng lực đẩy lùi (Knockback) có tính toán kháng đẩy lùi
-            if (knockbackForce > 0f && hitDirection.sqrMagnitude > 0.001f)
+            _currentHealth -= effectiveDamage;
+
+            if (knockbackForce > 0f && !SandboxFreezeMovement && hitDirection.sqrMagnitude > 0.001f)
             {
                 float resistance = _data != null ? _data.KnockbackResistance : 0f;
                 float effectiveForce = knockbackForce * (1f - resistance);
@@ -578,61 +905,65 @@ namespace Project_D.Enemies
                 }
             }
 
-            // 2. Chớp trắng khi trúng đòn (Hit Flash White)
             FlashWhite();
 
-            // 3. Hiển thị số sát thương bay lên (Floating Damage Numbers)
             if (UI.DamageTextManager.Instance != null)
             {
-                UI.DamageTextManager.Instance.Spawn(damage, transform.position);
+                UI.DamageTextManager.Instance.Spawn(effectiveDamage, transform.position);
             }
 
             if (_currentHealth <= 0)
             {
-                Die();
+                if (_abilityController != null && _abilityController.TryInterceptDeath(ref _currentHealth))
+                {
+                    return;
+                }
+                if (SandboxInfiniteHealth)
+                {
+                    _currentHealth = Mathf.Max(1, _maxHealth);
+                }
+                else
+                {
+                    Die();
+                }
             }
         }
 
         private void FlashWhite()
         {
             if (_spriteRenderer == null || _flashMaterial == null) return;
-
-            if (_flashCoroutine != null)
-            {
-                StopCoroutine(_flashCoroutine);
-            }
+            if (_flashCoroutine != null) StopCoroutine(_flashCoroutine);
             _flashCoroutine = StartCoroutine(FlashRoutine());
         }
 
         private System.Collections.IEnumerator FlashRoutine()
         {
             _spriteRenderer.sharedMaterial = _flashMaterial;
-            yield return new WaitForSeconds(_flashDuration);
-            if (_originalMaterial != null)
+            if (_cachedFlashWait == null || !Mathf.Approximately(_cachedFlashDuration, _flashDuration))
             {
-                _spriteRenderer.sharedMaterial = _originalMaterial;
+                _cachedFlashDuration = _flashDuration;
+                _cachedFlashWait = new WaitForSeconds(_flashDuration);
             }
+            yield return _cachedFlashWait;
+            if (_originalMaterial != null) _spriteRenderer.sharedMaterial = _originalMaterial;
             _flashCoroutine = null;
         }
 
         private void Die()
         {
-            // BẢO VỆ CHỐNG SOFTLOCK: Chỉ được chết 1 lần duy nhất!
             if (_isDead) return;
             _isDead = true;
+            CancelActiveTelegraphs();
 
-            // Hủy đăng ký tấn công Lính để giải phóng slot cho quái khác
             if (_lockedMinion != null)
             {
                 _lockedMinion.UnregisterAttacker(this);
                 _lockedMinion = null;
             }
 
-            // Khóa va chạm vật lý ngay lập tức để không nhận thêm bất kỳ viên đạn nào khác trong cùng frame
             if (_col != null) _col.enabled = false;
             if (_rb != null) _rb.linearVelocity = Vector2.zero;
 
-            // Đảm bảo khôi phục lại Material trước khi trả về Pool
             if (_flashCoroutine != null)
             {
                 StopCoroutine(_flashCoroutine);
@@ -643,22 +974,19 @@ namespace Project_D.Enemies
                 _spriteRenderer.sharedMaterial = _originalMaterial;
             }
 
-            Debug.Log($"<color=orange>[ENEMY DEAD]</color> {gameObject.name} đã bị tiêu diệt!");
-
-            // 1. Cộng thẳng Souls cho người chơi (Zero Pickup Delay)
             int souls = _data != null ? _data.SoulReward : 2;
+            if (_abilityController != null)
+            {
+                _abilityController.NotifyOwnerDied(transform.position);
+            }
             if (Dungeon.Run.RunManager.Instance != null)
             {
                 Dungeon.Run.RunManager.Instance.AddSouls(souls);
             }
 
-            // 2. Bắn sự kiện quái chết để RoomController theo dõi tiến độ Wave
             OnEnemyDied?.Invoke(this);
-
-            // 3. Rơi ngọc kinh nghiệm tại vị trí quái chết
             DropExpGem();
 
-            // Trả quái về PoolManager để tái sử dụng (Zero GC Allocation)
             if (Core.PoolManager.Instance != null && _prefabOrigin != null)
             {
                 Core.PoolManager.Instance.ReturnToPool(_prefabOrigin, gameObject);
@@ -673,8 +1001,7 @@ namespace Project_D.Enemies
         {
             if (_data == null || _data.ExpGemPrefab == null || Core.PoolManager.Instance == null) return;
 
-            // Rải nhẹ vị trí ngọc ngẫu nhiên (bán kính 0.25m) để tránh nhiều quái chết cùng lúc rơi đè trùng khít 100% tọa độ
-            Vector2 scatter = UnityEngine.Random.insideUnitCircle * 0.25f;
+            Vector2 scatter = Random.insideUnitCircle * 0.25f;
             Vector3 dropPos = transform.position + new Vector3(scatter.x, scatter.y, 0f);
 
             GameObject gemObj = Core.PoolManager.Instance.Get(_data.ExpGemPrefab, dropPos, Quaternion.identity);
@@ -684,277 +1011,19 @@ namespace Project_D.Enemies
             }
         }
 
-        private void OnCollisionEnter2D(Collision2D collision)
-        {
-            AttackTarget(collision.gameObject);
-        }
-
-        private void OnCollisionStay2D(Collision2D collision)
-        {
-            AttackTarget(collision.gameObject);
-        }
-
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            AttackTarget(other.gameObject);
-        }
-
-        private void OnTriggerStay2D(Collider2D other)
-        {
-            AttackTarget(other.gameObject);
-        }
-
-        // =========================================================================
-        // COMBAT BEHAVIORS (RANGED, EXPLODE, BOSS SKILLS)
-        // =========================================================================
-
-        private void FireProjectileAtTarget(Transform target)
-        {
-            if (target == null || _data == null || _data.ProjectilePrefab == null || Core.PoolManager.Instance == null) return;
-
-            Vector2 dir = ((Vector2)target.position - (Vector2)transform.position).normalized;
-            float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            Quaternion rot = Quaternion.Euler(0f, 0f, angle);
-
-            Vector3 spawnPos = transform.position + (Vector3)(dir * 0.45f);
-            GameObject projObj = Core.PoolManager.Instance.Get(_data.ProjectilePrefab, spawnPos, rot);
-            if (projObj != null && projObj.TryGetComponent<EnemyProjectile>(out var proj))
-            {
-                proj.Initialize(_data.ProjectilePrefab, _data.ProjectileDamage, _data.ProjectileSpeed);
-            }
-        }
-
-        private System.Collections.IEnumerator ExplodeSequenceRoutine()
-        {
-            _isExploding = true;
-            _rb.linearVelocity = Vector2.zero;
-
-            // Nhấp nháy đỏ báo hiệu tích nổ trong 0.4s
-            float fuseTime = 0.4f;
-            float elapsed = 0f;
-            bool isRed = false;
-
-            while (elapsed < fuseTime)
-            {
-                if (_spriteRenderer != null)
-                {
-                    _spriteRenderer.color = isRed ? Color.white : new Color(1f, 0.2f, 0.2f, 1f);
-                    isRed = !isRed;
-                }
-                yield return new WaitForSeconds(0.08f);
-                elapsed += 0.08f;
-            }
-
-            if (_spriteRenderer != null)
-            {
-                _spriteRenderer.color = Color.white;
-            }
-
-            ExplodeAoE();
-        }
-
-        private void ExplodeAoE()
-        {
-            if (_isDead) return;
-
-            float radius = _data != null ? _data.ExplosionRadius : 2.5f;
-            int dmg = _data != null ? _data.ContactDamage : 25;
-
-            // Gây sát thương diện rộng lên Người chơi
-            if (_playerTransform != null && Vector2.Distance(transform.position, _playerTransform.position) <= radius)
-            {
-                if (_playerTransform.TryGetComponent<PlayerHealth>(out var ph))
-                {
-                    ph.TakeDamage(dmg);
-                }
-            }
-
-            // Gây sát thương lên Lính triệu hồi
-            if (Project_D.Minions.MinionManager.Instance != null)
-            {
-                var minions = Project_D.Minions.MinionManager.Instance.ActiveMinions;
-                for (int i = 0; i < minions.Count; i++)
-                {
-                    var m = minions[i];
-                    if (m != null && m.IsAlive && Vector2.Distance(transform.position, m.transform.position) <= radius)
-                    {
-                        m.TakeDamage(dmg);
-                    }
-                }
-            }
-
-            Debug.Log($"<color=orange>[EXPLOSION]</color> {gameObject.name} nổ tung gây {dmg} sát thương diện rộng!");
-            Die();
-        }
-
-        private void HandleBossSkills()
-        {
-            if (_data == null || !_data.IsBossOrMiniBoss || _specialSkillTimer > 0f || _isDead) return;
-
-            Transform target = GetNearestTarget();
-            if (target == null) return;
-
-            string enemyName = _data.EnemyName;
-
-            // 1. Đại Boss Lửa (Inferno Overlord): Bắn cầu lửa 360 độ (Flame Nova)
-            if (enemyName.Contains("Inferno"))
-            {
-                CastFlameNova();
-                _specialSkillTimer = 5.0f;
-            }
-            // 2. Đại Boss Chiêu Hồn (Necromancer King): Triệu hồi bầy Skeleton Swarmer
-            else if (enemyName.Contains("Necromancer"))
-            {
-                CastSummonMinions();
-                _specialSkillTimer = 6.5f;
-            }
-            // 3. Mini Boss Void Watcher: Bắn loạt đạn chùm 3 viên hư không
-            else if (enemyName.Contains("Void"))
-            {
-                CastSpreadShot(target);
-                _specialSkillTimer = 2.8f;
-            }
-            // 4. Mini Boss Bone Golem: Dậm đất chấn động diện rộng
-            else if (enemyName.Contains("Bone") || enemyName.Contains("Golem"))
-            {
-                CastGroundSlam();
-                _specialSkillTimer = 4.2f;
-            }
-        }
-
-        private void CastFlameNova()
-        {
-            if (_data == null || _data.ProjectilePrefab == null || Core.PoolManager.Instance == null) return;
-
-            int count = 8;
-            float step = 360f / count;
-
-            for (int i = 0; i < count; i++)
-            {
-                float angle = i * step;
-                Quaternion rot = Quaternion.Euler(0f, 0f, angle);
-                Vector2 dir = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
-                Vector3 spawnPos = transform.position + (Vector3)(dir * 0.7f);
-
-                GameObject projObj = Core.PoolManager.Instance.Get(_data.ProjectilePrefab, spawnPos, rot);
-                if (projObj != null && projObj.TryGetComponent<EnemyProjectile>(out var proj))
-                {
-                    proj.Initialize(_data.ProjectilePrefab, _data.ProjectileDamage, _data.ProjectileSpeed * 0.9f);
-                }
-            }
-            Debug.Log($"<color=red><b>[BOSS SKILL]</b></color> {gameObject.name} thi triển Flame Nova 8 hướng!");
-        }
-
-        private void CastSpreadShot(Transform target)
-        {
-            if (target == null || _data == null || _data.ProjectilePrefab == null || Core.PoolManager.Instance == null) return;
-
-            Vector2 baseDir = ((Vector2)target.position - (Vector2)transform.position).normalized;
-            float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x) * Mathf.Rad2Deg;
-
-            float[] angleOffsets = new float[] { -20f, 0f, 20f };
-            for (int i = 0; i < angleOffsets.Length; i++)
-            {
-                float angle = baseAngle + angleOffsets[i];
-                Quaternion rot = Quaternion.Euler(0f, 0f, angle);
-                Vector2 dir = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
-                Vector3 spawnPos = transform.position + (Vector3)(dir * 0.5f);
-
-                GameObject projObj = Core.PoolManager.Instance.Get(_data.ProjectilePrefab, spawnPos, rot);
-                if (projObj != null && projObj.TryGetComponent<EnemyProjectile>(out var proj))
-                {
-                    proj.Initialize(_data.ProjectilePrefab, _data.ProjectileDamage, _data.ProjectileSpeed);
-                }
-            }
-        }
-
-        private void CastSummonMinions()
-        {
-            var swarmerData = Resources.Load<EnemyDataSO>("Enemies/SkeletonSwarmer_Data");
-#if UNITY_EDITOR
-            if (swarmerData == null)
-            {
-                swarmerData = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDataSO>("Assets/_Project/ScriptableObjects/Enemies/SkeletonSwarmer_Data.asset");
-            }
-#endif
-            if (swarmerData != null && swarmerData.Prefab != null && Core.PoolManager.Instance != null)
-            {
-                int summonCount = 2;
-                for (int i = 0; i < summonCount; i++)
-                {
-                    Vector2 offset = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(1.2f, 2.5f);
-                    Vector3 spawnPos = transform.position + new Vector3(offset.x, offset.y, 0f);
-                    spawnPos = Project_D.Dungeon.Room.RoomBoundaryValidator.GetNearestWalkablePosition(spawnPos);
-
-                    GameObject minionEnemy = Core.PoolManager.Instance.Get(swarmerData.Prefab, spawnPos, Quaternion.identity);
-                    if (minionEnemy != null && minionEnemy.TryGetComponent<EnemyController>(out var ctrl))
-                    {
-                        ctrl.Initialize(swarmerData, swarmerData.Prefab);
-                    }
-                }
-                Debug.Log($"<color=cyan><b>[BOSS SKILL]</b></color> {gameObject.name} triệu hồi {summonCount} Skeleton Swarmer!");
-            }
-        }
-
-        private void CastGroundSlam()
-        {
-            float radius = 3.6f;
-            int damage = Mathf.RoundToInt((_data != null ? _data.ContactDamage : 15) * 1.5f);
-
-            // Sát thương lên Player
-            if (_playerTransform != null && Vector2.Distance(transform.position, _playerTransform.position) <= radius)
-            {
-                if (_playerTransform.TryGetComponent<PlayerHealth>(out var ph))
-                {
-                    ph.TakeDamage(damage);
-                }
-            }
-
-            // Sát thương lên Minions
-            if (Project_D.Minions.MinionManager.Instance != null)
-            {
-                var minions = Project_D.Minions.MinionManager.Instance.ActiveMinions;
-                for (int i = 0; i < minions.Count; i++)
-                {
-                    var m = minions[i];
-                    if (m != null && m.IsAlive && Vector2.Distance(transform.position, m.transform.position) <= radius)
-                    {
-                        m.TakeDamage(damage);
-                    }
-                }
-            }
-
-            FlashWhite();
-            Debug.Log($"<color=yellow><b>[MINI BOSS SKILL]</b></color> {gameObject.name} kích hoạt Ground Slam diện rộng {radius}m!");
-        }
+        private void OnCollisionEnter2D(Collision2D collision) => AttackTarget(collision.gameObject);
+        private void OnCollisionStay2D(Collision2D collision) => AttackTarget(collision.gameObject);
+        private void OnTriggerEnter2D(Collider2D other) => AttackTarget(other.gameObject);
+        private void OnTriggerStay2D(Collider2D other) => AttackTarget(other.gameObject);
 
         private void AttackTarget(GameObject target)
         {
-            if (_attackTimer > 0f || _isDead || target == null) return;
+            if (SandboxDisableAttacks) return;
+            if (_data == null || !_data.HasContactDamage) return;
+            if (_attackTimer > 0f || _spawnGraceTimer > 0f || _isDead || target == null) return;
 
-            bool dealtDamage = false;
-
-            if (target.TryGetComponent<PlayerHealth>(out var playerHealth) || (playerHealth = target.GetComponentInParent<PlayerHealth>()) != null)
-            {
-                // Chỉ tính đòn đánh khi người chơi còn sống và không ở trạng thái bất tử tạm thời (I-Frames)
-                if (playerHealth.IsAlive && !playerHealth.IsInvulnerable)
-                {
-                    int damage = _data != null ? _data.ContactDamage : 5;
-                    playerHealth.TakeDamage(damage);
-                    dealtDamage = true;
-                }
-            }
-            else if (target.TryGetComponent<Project_D.Minions.MinionController>(out var minion) || (minion = target.GetComponentInParent<Project_D.Minions.MinionController>()) != null)
-            {
-                if (minion.IsAlive)
-                {
-                    int damage = _data != null ? _data.ContactDamage : 5;
-                    minion.TakeDamage(damage);
-                    dealtDamage = true;
-                }
-            }
-
-            if (dealtDamage)
+            int damage = _data.ContactDamage;
+            if (CombatStatusUtility.DealDamageToTarget(target, transform.position, damage, null, CombatFaction.PlayerAlly, _abilityController))
             {
                 _attackTimer = _attackInterval;
             }

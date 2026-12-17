@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98bbc059253ee34448659173811c6d62, type: 3}
+  m_Name: Attack_SuicideExplosion
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.Attacks.RadialSlamAttackSO
+  _attackName: "T\u1EF1 N\u1ED5 C\u1EA3m T\u1EED"
+  _minRange: 0
+  _triggerRange: 1.2
+  _cooldown: 1
+  _requiresLineOfSight: 0
+  _priority: 10
+  _weight: 1
+  _windupDuration: 0.85
+  _activeDuration: 0
+  _tickInterval: 0.5
+  _lockMovementDuringWindup: 1
+  _showDangerTelegraph: 1
+  _telegraphColor: {r: 1, g: 0.18, b: 0.14, a: 1}
+  _flatDamage: 25
+  _damageMultiplier: 1
+  _aoeRadius: 2.4
+  _effects: []
+  _windupVfxPrefab: {fileID: 0}
+  _executeVfxPrefab: {fileID: 8318977045553574889, guid: b791197b534302b4d8f4cef5eed685fd, type: 3}
+  _executeVfxScale: 1
+  _executeVfxOffset: {x: 0, y: 0}
+  _damageDelaySeconds: 0.1
+  _followOwnerDuringWindup: 1
+  _dieAfterExecute: 1
+  _flashRedDuringWindup: 1

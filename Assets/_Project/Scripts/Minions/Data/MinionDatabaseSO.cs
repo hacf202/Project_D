@@ -71,7 +71,7 @@ namespace Project_D.Minions
             {
                 string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
                 var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<MinionDataSO>(path);
-                if (asset != null && !_allMinions.Contains(asset))
+                if (asset != null && asset.Tier <= MinionTier.Tier3 && !_allMinions.Contains(asset))
                 {
                     _allMinions.Add(asset);
                 }
@@ -82,7 +82,7 @@ namespace Project_D.Minions
             {
                 string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
                 var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<MergeRecipeSO>(path);
-                if (asset != null && !_allRecipes.Contains(asset))
+                if (asset != null && asset.OutputMinion != null && asset.OutputMinion.Tier <= MinionTier.Tier3 && !_allRecipes.Contains(asset))
                 {
                     _allRecipes.Add(asset);
                 }

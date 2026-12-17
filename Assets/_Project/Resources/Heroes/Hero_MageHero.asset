@@ -1,0 +1,160 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d2c1abdbc47d3d45ad19b997e663a31, type: 3}
+  m_Name: Hero_MageHero
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Player.Data.HeroDataSO
+  _heroId: mage_hero
+  _heroName: Arcane Mage
+  _roleTitle: "\u0110\u1EA1i Ph\xE1p S\u01B0 C\u1ED5 Ng\u1EEF"
+  _description: "Ph\xE1p s\u01B0 ch\u1EC9 huy \u0111\u1ED9i l\xEDnh c\u1EF1c m\u1EA1nh,
+    tri\u1EC7u h\u1ED3i thi\xEAn th\u1EA1ch v\xE0 th\u1EE9c t\u1EC9nh b\xE3o c\u1EA7u
+    360\xB0."
+  _themeColor: {r: 0.76, g: 0.45, b: 0.98, a: 1}
+  _tier4AuraColor: {r: 0.84, g: 0.48, b: 1, a: 0.85}
+  _basePlayerData: {fileID: 11400000, guid: be2dfbfc824cb5349a099be8de5670a5, type: 2}
+  _walkFps: 9
+  _pivotOffsetX: -0.05
+  _startingWeapon: {fileID: 11400000, guid: 601a5fd09d7412b449f5c51a827e47fb, type: 2}
+  _baseSpecialSkill: {fileID: 11400000, guid: 18ba1230a55aae346a027d1528f6ca1a, type: 2}
+  _baseSpecialCooldown: 7
+  _passiveName: "Hi\u1EC7u Tri\u1EC7u C\u1ED5 Ng\u1EEF"
+  _passiveSummary: "T\u0103ng +20% S\xE1t th\u01B0\u01A1ng, +15% T\u1ED1c \u0111\xE1nh
+    v\xE0 +20% M\xE1u cho to\xE0n \u0111\u1ED9i L\xEDnh."
+  _startingMinionDamageBonus: 0.2
+  _startingMinionAttackSpeedBonus: 0.15
+  _startingMinionMaxHealthBonus: 0.2
+  _startingAbilities:
+  - {fileID: 11400000, guid: b48251b0ff18e81449e3dd435918ff5a, type: 2}
+  _tier1Visuals:
+    IdleFrames:
+    - {fileID: -6648133600590162143, guid: c82974bb9a8384d43893ef975cac724c, type: 3}
+    - {fileID: -8840089005339151912, guid: c82974bb9a8384d43893ef975cac724c, type: 3}
+    - {fileID: -3363051866198428876, guid: c82974bb9a8384d43893ef975cac724c, type: 3}
+    - {fileID: -8416602691171379773, guid: c82974bb9a8384d43893ef975cac724c, type: 3}
+    WalkFrames:
+    - {fileID: -1329715249637744687, guid: 9d41157b75eff0f4f82fc26d95661d08, type: 3}
+    - {fileID: -3824235374007879029, guid: 9d41157b75eff0f4f82fc26d95661d08, type: 3}
+    - {fileID: 115665409846931610, guid: 9d41157b75eff0f4f82fc26d95661d08, type: 3}
+    - {fileID: 2080294699518606681, guid: 9d41157b75eff0f4f82fc26d95661d08, type: 3}
+    AttackFrames:
+    - {fileID: -4700071488766449396, guid: f7c4bba4cb268fb4da2b212347465262, type: 3}
+    - {fileID: -730099656122910851, guid: f7c4bba4cb268fb4da2b212347465262, type: 3}
+    - {fileID: -6068513374130743890, guid: f7c4bba4cb268fb4da2b212347465262, type: 3}
+    - {fileID: 7136297601260545040, guid: f7c4bba4cb268fb4da2b212347465262, type: 3}
+    - {fileID: 4261200974917930232, guid: f7c4bba4cb268fb4da2b212347465262, type: 3}
+    DieFrames:
+    - {fileID: -1477273640374994645, guid: 4cbf0c08ad7dae1438d451a33bfa70ad, type: 3}
+    - {fileID: 8165322078944354869, guid: 4cbf0c08ad7dae1438d451a33bfa70ad, type: 3}
+    - {fileID: -4066493828928183749, guid: 4cbf0c08ad7dae1438d451a33bfa70ad, type: 3}
+    - {fileID: -2027420767626739993, guid: 4cbf0c08ad7dae1438d451a33bfa70ad, type: 3}
+  _tier2Visuals:
+    IdleFrames:
+    - {fileID: -2594278133204757943, guid: 4c6674304ae89504cb189b01b24150ec, type: 3}
+    - {fileID: 5899008459651106310, guid: 4c6674304ae89504cb189b01b24150ec, type: 3}
+    - {fileID: 2655919371260879284, guid: 4c6674304ae89504cb189b01b24150ec, type: 3}
+    - {fileID: -8222779502343556210, guid: 4c6674304ae89504cb189b01b24150ec, type: 3}
+    WalkFrames:
+    - {fileID: 5476833713328200140, guid: c7ef8cb47d79cf74f83be10acc81d21e, type: 3}
+    - {fileID: 1198570957369235256, guid: c7ef8cb47d79cf74f83be10acc81d21e, type: 3}
+    - {fileID: -3904639177362105273, guid: c7ef8cb47d79cf74f83be10acc81d21e, type: 3}
+    - {fileID: -3055374403855697092, guid: c7ef8cb47d79cf74f83be10acc81d21e, type: 3}
+    AttackFrames:
+    - {fileID: 1160339650238809852, guid: dcb7a22e3c36e684d9241ed3535c1b05, type: 3}
+    - {fileID: -1750211824924581954, guid: dcb7a22e3c36e684d9241ed3535c1b05, type: 3}
+    - {fileID: -3519514053665461850, guid: dcb7a22e3c36e684d9241ed3535c1b05, type: 3}
+    - {fileID: 2018261328567538551, guid: dcb7a22e3c36e684d9241ed3535c1b05, type: 3}
+    - {fileID: -2731980944415507361, guid: dcb7a22e3c36e684d9241ed3535c1b05, type: 3}
+    DieFrames:
+    - {fileID: -6106941138176826471, guid: 579277a2f8e04e74cae3911f83fca738, type: 3}
+    - {fileID: 7911366128822988631, guid: 579277a2f8e04e74cae3911f83fca738, type: 3}
+    - {fileID: 8066942806595620573, guid: 579277a2f8e04e74cae3911f83fca738, type: 3}
+    - {fileID: -4328477093485522704, guid: 579277a2f8e04e74cae3911f83fca738, type: 3}
+  _tier3Visuals:
+    IdleFrames:
+    - {fileID: -2330388694250196104, guid: 42399afd19a86414c8b362421599c4de, type: 3}
+    - {fileID: 3151810343471948741, guid: 42399afd19a86414c8b362421599c4de, type: 3}
+    - {fileID: 5123261032095485937, guid: 42399afd19a86414c8b362421599c4de, type: 3}
+    - {fileID: 2821389620965752597, guid: 42399afd19a86414c8b362421599c4de, type: 3}
+    WalkFrames:
+    - {fileID: -2482104992321545059, guid: 412875bd72af74c42a64d9d7eb214e92, type: 3}
+    - {fileID: -9134307168087629952, guid: 412875bd72af74c42a64d9d7eb214e92, type: 3}
+    - {fileID: 5272743055894383072, guid: 412875bd72af74c42a64d9d7eb214e92, type: 3}
+    - {fileID: -7940409479436536652, guid: 412875bd72af74c42a64d9d7eb214e92, type: 3}
+    AttackFrames:
+    - {fileID: 170781760531091478, guid: 260fdb7c1899fa34d93aceda2fc2ac8b, type: 3}
+    - {fileID: 603485734479209284, guid: 260fdb7c1899fa34d93aceda2fc2ac8b, type: 3}
+    - {fileID: 8994189250256237474, guid: 260fdb7c1899fa34d93aceda2fc2ac8b, type: 3}
+    - {fileID: -1785770452452032537, guid: 260fdb7c1899fa34d93aceda2fc2ac8b, type: 3}
+    - {fileID: 5322023563558469990, guid: 260fdb7c1899fa34d93aceda2fc2ac8b, type: 3}
+    DieFrames:
+    - {fileID: 8174177695887347418, guid: 376a763e0794a5b489e139c7ddd855fb, type: 3}
+    - {fileID: 5151375377524548488, guid: 376a763e0794a5b489e139c7ddd855fb, type: 3}
+    - {fileID: 6963757329209060637, guid: 376a763e0794a5b489e139c7ddd855fb, type: 3}
+    - {fileID: -989981011834140630, guid: 376a763e0794a5b489e139c7ddd855fb, type: 3}
+  _evolutionStages:
+  - TargetTier: 2
+    StageTitle: "H\u1ECDc Gi\u1EA3 Tinh T\xFA"
+    ConditionSummary: "Thu th\u1EADp 40 Soul v\xE0 c\xF3 \xEDt nh\u1EA5t 1 l\xEDnh"
+    RequiredLevel: 0
+    RequiredKills: 0
+    RequiredFloor: 0
+    RequiredTotalSouls: 40
+    RequiredCompanionCount: 1
+    RequiredTier3CompanionCount: 0
+    BonusMaxHealth: 140
+    BonusDamage: 10
+    BonusFireRate: 0
+    BonusMoveSpeed: 0
+    BonusPickupRadius: 1
+    BonusMinionDamagePercent: 0.12
+    OverrideWeapon: {fileID: 11400000, guid: bc29ab02988c20f4a938ccc5d163428c, type: 2}
+    UnlockSpecialSkill: {fileID: 0}
+    SpecialSkillCooldownOverride: 0
+    UnlockPassiveAbility: {fileID: 11400000, guid: a0cafebcd8831d64dbd27cfadd0a5df7, type: 2}
+  - TargetTier: 3
+    StageTitle: "\u0110\u1EA1i Ph\xE1p S\u01B0"
+    ConditionSummary: "Thu th\u1EADp 110 Soul, T\u1EA7ng 3 v\xE0 c\xF3 2 l\xEDnh"
+    RequiredLevel: 0
+    RequiredKills: 0
+    RequiredFloor: 3
+    RequiredTotalSouls: 110
+    RequiredCompanionCount: 2
+    RequiredTier3CompanionCount: 0
+    BonusMaxHealth: 220
+    BonusDamage: 18
+    BonusFireRate: 0.22
+    BonusMoveSpeed: 0
+    BonusPickupRadius: 0
+    BonusMinionDamagePercent: 0.18
+    OverrideWeapon: {fileID: 11400000, guid: 34ace75f5fd86ad4a8696b83c1855714, type: 2}
+    UnlockSpecialSkill: {fileID: 0}
+    SpecialSkillCooldownOverride: 0
+    UnlockPassiveAbility: {fileID: 11400000, guid: a1d60cd622e38e7459307e27184342c6, type: 2}
+  - TargetTier: 4
+    StageTitle: "Ch\u1EE7 T\u1EC3 C\u1ED5 Ng\u1EEF"
+    ConditionSummary: "Thu th\u1EADp 220 Soul, T\u1EA7ng 5 v\xE0 c\xF3 3 l\xEDnh"
+    RequiredLevel: 0
+    RequiredKills: 0
+    RequiredFloor: 5
+    RequiredTotalSouls: 220
+    RequiredCompanionCount: 3
+    RequiredTier3CompanionCount: 0
+    BonusMaxHealth: 360
+    BonusDamage: 28
+    BonusFireRate: 0.35
+    BonusMoveSpeed: 0
+    BonusPickupRadius: 0
+    BonusMinionDamagePercent: 0.25
+    OverrideWeapon: {fileID: 0}
+    UnlockSpecialSkill: {fileID: 11400000, guid: 3a6a914bbe1b56a46a140f5726ac035e, type: 2}
+    SpecialSkillCooldownOverride: 5.2
+    UnlockPassiveAbility: {fileID: 11400000, guid: 857f8c488a7de9240a040ec2bcc258da, type: 2}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fbabdb67b45a9a4f9b7838086b21785, type: 3}
+  m_Name: Enemy_ShadowBomber
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.EnemyDataSO
+  _enemyName: Shadow Bomber
+  _classification: 0
+  _prefab: {fileID: 195526909312369503, guid: 41439ea23b044de6845284d4e25814eb, type: 3}
+  _maxHealth: 35
+  _moveSpeed: 4.2
+  _knockbackResistance: 0
+  _expReward: 15
+  _soulReward: 2
+  _hasContactDamage: 0
+  _contactDamage: 12
+  _attackInterval: 1
+  _spawnAttackGrace: 0.45
+  _attacks:
+  - {fileID: 11400000, guid: 154a7b75415bcd74a91a7c57f123508a, type: 2}
+  _preferredKeepDistance: 0
+  _passiveAbilities:
+  - {fileID: 11400000, guid: d048f75985c689841aa4fcb507267e96, type: 2}
+  _expGemPrefab: {fileID: 8756600864154746060, guid: cfd514d45c7280b41b2bcc76ff73f8f2, type: 3}

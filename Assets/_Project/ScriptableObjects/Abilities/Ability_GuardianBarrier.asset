@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 243c8ab90b80ef0429ef330b5540b507, type: 3}
+  m_Name: Ability_GuardianBarrier
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.Abilities.ThornsAndShieldAbilitySO
+  _abilityId: guardian_barrier
+  _displayName: "Khi\xEAn Gai H\u1ED9 M\u1EC7nh"
+  _description: "T\u1EA1o l\xE1 ch\u1EAFn 45 HP (+5% MaxHP) t\u1EF1 h\u1ED3i m\u1ED7i
+    10s v\xE0 ph\u1EA3n 25% + 6 s\xE1t th\u01B0\u01A1ng khi b\u1ECB \u0111\xE1nh."
+  _icon: {fileID: 21300000, guid: 593d0cd0de057d7448169fa1a15f7a56, type: 3}
+  _cooldown: 0.25
+  _shieldAmount: 45
+  _shieldMaxHpPercent: 0.05
+  _shieldRefreshInterval: 10
+  _reflectDamagePercent: 0.25
+  _flatReflectDamage: 6
+  _retaliateNovaRadius: 0
+  _retaliateEffects: []
+  _retaliateVfxPrefab: {fileID: 3256446911324777518, guid: ecac94261dddf3b458453ad4392c59f0, type: 3}
+  _retaliateVfxScale: 0.65

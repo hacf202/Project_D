@@ -7,6 +7,8 @@ namespace Project_D.Enemies
 {
     public class EnemySpawner : MonoBehaviour
     {
+        public static EnemySpawner Instance { get; private set; }
+
         [Header("Enemy Configurations")]
         [SerializeField] private EnemyDataSO[] _enemyTypes;
         [SerializeField] private int _prewarmCountPerType = 20;
@@ -26,17 +28,32 @@ namespace Project_D.Enemies
 
         private void Awake()
         {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+
             // Nếu Scene có RoomController điều phối phòng theo Wave thì Spawner vô tận này tự động vô hiệu hóa
-            if (Object.FindAnyObjectByType<Project_D.Dungeon.Room.RoomController>() != null)
+            if (Project_D.Dungeon.Room.RoomController.Instance != null)
             {
                 _isSpawning = false;
                 enabled = false;
             }
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
         private void Start()
         {
-            if (Project_D.Dungeon.Room.RoomController.Instance != null || Object.FindAnyObjectByType<Project_D.Dungeon.Room.RoomController>() != null)
+            if (Project_D.Dungeon.Room.RoomController.Instance != null)
             {
                 _isSpawning = false;
                 enabled = false;
@@ -54,10 +71,9 @@ namespace Project_D.Enemies
 
         private void FindPlayer()
         {
-            var player = Object.FindAnyObjectByType<PlayerController>();
-            if (player != null)
+            if (PlayerController.Instance != null)
             {
-                _playerTransform = player.transform;
+                _playerTransform = PlayerController.Instance.transform;
             }
         }
 

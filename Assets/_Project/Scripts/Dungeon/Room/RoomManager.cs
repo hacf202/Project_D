@@ -7,6 +7,7 @@ using Project_D.Enemies.FlowField;
 
 namespace Project_D.Dungeon.Room
 {
+    [DefaultExecutionOrder(-60)]
     public class RoomManager : MonoBehaviour
     {
         public static RoomManager Instance { get; private set; }
@@ -75,13 +76,9 @@ namespace Project_D.Dungeon.Room
 
         private void FindPlayer()
         {
-            if (_playerTransform == null)
+            if (_playerTransform == null && PlayerController.Instance != null)
             {
-                var player = FindAnyObjectByType<PlayerController>();
-                if (player != null)
-                {
-                    _playerTransform = player.transform;
-                }
+                _playerTransform = PlayerController.Instance.transform;
             }
         }
 
@@ -140,7 +137,7 @@ namespace Project_D.Dungeon.Room
                 else
                 {
                     // Fallback nếu chưa tạo Prefab phòng cho loại này: Sử dụng phòng hiện hữu trong Scene nếu có
-                    _currentRoomLayout = FindAnyObjectByType<RoomLayout>();
+                    _currentRoomLayout = RoomLayout.ActiveLayout;
                     Debug.LogWarning($"[ROOM MANAGER] Không tìm thấy Prefab biến thể cho '{nodeData.NodeType}' trong Database! Sử dụng phòng mặc định trong Scene.");
                 }
             }

@@ -13,9 +13,28 @@ namespace Project_D.Core
         private float _timer;
         private int _currentIndex;
 
+        public Sprite[] Frames => _frames;
+        public int FrameCount => _frames != null ? _frames.Length : 0;
+        public float Fps => _fps;
+        public bool Loop => _loop;
+        public float TotalDuration => (_frames != null && _frames.Length > 0 && _fps > 0f) ? _frames.Length / _fps : 0f;
+
         private void Awake()
         {
             _spriteRenderer = GetComponent<SpriteRenderer>();
+            ApplyFrame(0);
+        }
+
+        private void OnEnable()
+        {
+            ResetPlayback();
+        }
+
+        public void ResetPlayback()
+        {
+            _timer = 0f;
+            _currentIndex = 0;
+            if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
             ApplyFrame(0);
         }
 

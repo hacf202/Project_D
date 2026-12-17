@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 485918327801553304}
   - component: {fileID: 3920620177151327463}
   - component: {fileID: 3043892889180900042}
+  - component: {fileID: 4946165464227559514}
   m_Layer: 0
   m_Name: Projectile_Basic
   m_TagString: Untagged
@@ -30,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.83, y: -1, z: 0}
-  m_LocalScale: {x: 0.1611, y: 0.1611, z: 0.1611}
+  m_LocalScale: {x: 0.58, y: 0.58, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -82,10 +83,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0.80084026, g: 1, b: 0, a: 1}
+  m_Sprite: {fileID: -5137432886326046537, guid: 4545bf83700570a42b58325731bcbeec, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -130,7 +131,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 0.5
+  m_Radius: 0.34
 --- !u!50 &3920620177151327463
 Rigidbody2D:
   serializedVersion: 5
@@ -172,4 +173,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.Projectile
   _speed: 12
   _lifeTime: 2
-  _damage: 10
+  _impactVfxPrefab: {fileID: 2311674899235636593, guid: 04ca012fd77f83a4487b4c4e37bad3e3, type: 3}
+--- !u!114 &4946165464227559514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6811489032236033356}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e69ba50fd7d3e424d960882a3ffcb890, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Core.SimpleSpriteStripAnimator
+  _frames:
+  - {fileID: -5137432886326046537, guid: 4545bf83700570a42b58325731bcbeec, type: 3}
+  - {fileID: -3697920733236417501, guid: 4545bf83700570a42b58325731bcbeec, type: 3}
+  - {fileID: 8731962590802449216, guid: 4545bf83700570a42b58325731bcbeec, type: 3}
+  - {fileID: -7358649520997061197, guid: 4545bf83700570a42b58325731bcbeec, type: 3}
+  _fps: 12
+  _loop: 1

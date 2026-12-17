@@ -45,6 +45,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Dungeon.Run.RunManager
   _mapConfig: {fileID: 11400000, guid: 0a51358c8b18bc54e8335da5b97eebba, type: 2}
+  _dungeonClearGoldReward: 100
   _currentFloor: 1
   _currentSouls: 0
 --- !u!1 &5294706243373871476
@@ -95,8 +96,7 @@ MonoBehaviour:
   _eliteBattleWaveConfig: {fileID: 0}
   _miniBossWaveConfig: {fileID: 0}
   _bossWaveConfig: {fileID: 0}
-  _fallbackEnemyTypes:
-  - {fileID: 11400000, guid: 5a1faa85487ee134795af03000445c8f, type: 2}
+  _fallbackEnemyTypes: []
   _minSpawnRadius: 8
   _maxSpawnRadius: 12
   _roomPortals:

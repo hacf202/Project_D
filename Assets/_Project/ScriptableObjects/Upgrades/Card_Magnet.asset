@@ -15,6 +15,7 @@ MonoBehaviour:
   _upgradeId: 05
   _title: "Nam Ch\xE2m L\u1EDBn"
   _description: "+1.5m b\xE1n k\xEDnh h\xFAt ng\u1ECDc"
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 004b54e50668704409ef8c74476432e5, type: 3}
   _type: 5
   _value: 1.5
+  _minionData: {fileID: 0}

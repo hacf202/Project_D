@@ -26,15 +26,14 @@ namespace Project_D.Minions.UI
 
         private void Awake()
         {
+            // Đã loại bỏ thanh Roster lính bên dưới khỏi HUD
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
                 return;
             }
             Instance = this;
-
-            AutoFindBarReferences();
-            DetectTemplateCard();
+            gameObject.SetActive(false);
         }
 
         private void AutoFindBarReferences()
@@ -210,35 +209,14 @@ namespace Project_D.Minions.UI
         // TỰ ĐỘNG NHẬN DIỆN HOẶC KHỞI TẠO NẾU SCENE CHƯA CÓ
         // =========================================================================
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        // Vô hiệu hóa auto-spawn thanh Roster bên dưới (đã loại bỏ khỏi HUD)
         private static void AutoEnsureRosterBarInScene()
         {
-            if (Instance != null) return;
-
-            // 1. Kiểm tra xem Component đã tồn tại trong Scene chưa
             var existing = Object.FindAnyObjectByType<MinionRosterBarUI>(FindObjectsInactive.Include);
             if (existing != null)
             {
-                existing.gameObject.SetActive(true);
-                return;
+                existing.gameObject.SetActive(false);
             }
-
-            // 2. Nếu người dùng đã tự dựng GameObject "MinionRosterBar" trong Canvas mà chưa gắn script
-            var existingBarObj = GameObject.Find("MinionRosterBar");
-            if (existingBarObj != null)
-            {
-                var barUI = existingBarObj.AddComponent<MinionRosterBarUI>();
-#if UNITY_EDITOR
-                barUI._cardPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/UI/MinionCard.prefab");
-#endif
-                return;
-            }
-
-            // 3. Nếu chưa có bất kỳ GameObject nào trong Scene thì mới tạo dynamic
-            var canvas = Object.FindAnyObjectByType<Canvas>();
-            if (canvas == null) return;
-
-            CreateDynamicRosterBar(canvas.transform);
         }
 
         public static MinionRosterBarUI CreateDynamicRosterBar(Transform canvasTransform)

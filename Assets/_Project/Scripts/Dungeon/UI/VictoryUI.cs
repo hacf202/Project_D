@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 using TMPro;
 using Project_D.Player;
 using Project_D.Dungeon.Run;
+using Project_D.UI;
 
 namespace Project_D.Dungeon.UI
 {
@@ -80,20 +81,15 @@ namespace Project_D.Dungeon.UI
                 _levelSummaryText.text = $"Cấp Độ: Cấp {level}";
             }
 
-            // 3. Tổng số Souls & Thưởng Gold
+            // 3. Tổng số Souls thu thập (game dùng Souls thay vì tiền)
             int souls = RunManager.Instance != null ? RunManager.Instance.CurrentSouls : 0;
-            int goldReward = RunManager.Instance != null ? RunManager.Instance.DungeonClearGoldReward : 100;
             if (_soulsSummaryText != null)
             {
-                _soulsSummaryText.text = $"Linh Hồn Thu Thập: {souls} Souls";
+                _soulsSummaryText.text = souls.ToString();
             }
             if (_goldRewardSummaryText != null)
             {
-                _goldRewardSummaryText.text = $"Phần Thưởng: +{goldReward} Gold Coin";
-            }
-            else if (_soulsSummaryText != null)
-            {
-                _soulsSummaryText.text = $"Linh Hồn: {souls} Souls | Thưởng: +{goldReward} Gold";
+                _goldRewardSummaryText.gameObject.SetActive(false);
             }
 
             Debug.Log("<color=gold><b>[VICTORY POPUP]</b></color> Hiển thị bảng vinh danh chiến thắng Run 13 tầng!");
@@ -118,30 +114,12 @@ namespace Project_D.Dungeon.UI
 
         private void ShowPanel()
         {
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 1f;
-                _canvasGroup.interactable = true;
-                _canvasGroup.blocksRaycasts = true;
-            }
-            else if (_panel != null)
-            {
-                _panel.SetActive(true);
-            }
+            SubCanvasPanelUtility.SetVisible(_panel != null ? _panel : gameObject, true, UILayerOrder.CRITICAL_OVERRIDE, _canvasGroup);
         }
 
         private void HidePanel()
         {
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 0f;
-                _canvasGroup.interactable = false;
-                _canvasGroup.blocksRaycasts = false;
-            }
-            else if (_panel != null && _panel != gameObject)
-            {
-                _panel.SetActive(false);
-            }
+            SubCanvasPanelUtility.SetVisible(_panel != null ? _panel : gameObject, false, UILayerOrder.CRITICAL_OVERRIDE, _canvasGroup);
         }
     }
 }

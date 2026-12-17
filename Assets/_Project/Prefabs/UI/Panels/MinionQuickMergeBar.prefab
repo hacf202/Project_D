@@ -257,8 +257,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "C\xF4ng Th\u1EE9c"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 86d330c9981308440b60f7609d19a63a, type: 2}
-  m_sharedMaterial: {fileID: -3724935786726831526, guid: 86d330c9981308440b60f7609d19a63a, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 70aa94f53581bc043924a73537115832, type: 2}
+  m_sharedMaterial: {fileID: 5100062628568220515, guid: 70aa94f53581bc043924a73537115832, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3677d8e098fb8bf418ef26e8f6a0cc54, type: 3}
+  m_Name: Ability_SecondWindAura
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.Abilities.OnKillOrDeathAbilitySO
+  _abilityId: second_wind
+  _displayName: "B\u1EA5t T\u1EED T\xE1i Sinh"
+  _description: "Ch\u1EB7n \u0111\xF2n k\u1EBFt li\u1EC5u 1 l\u1EA7n, h\u1ED3i l\u1EA1i
+    40% m\xE1u v\xE0 ph\xE1t n\u1ED5 \u0111\u1EA9y l\xF9i xung quanh."
+  _icon: {fileID: 21300000, guid: 9144fedb156e4af4a84dabf5c463a828, type: 3}
+  _cooldown: 0
+  _flatHealOnKill: 0
+  _maxHpPercentHealOnKill: 0
+  _damageStackPercentPerKill: 0
+  _maxKillStacks: 0
+  _reviveOnce: 1
+  _reviveHealthPercent: 0.4
+  _reviveVfxPrefab: {fileID: 5716913168713013522, guid: 9c40f8cbf3ba7b9499ff30ee52868cc6, type: 3}
+  _reviveVfxScale: 1
+  _deathExplosionRadius: 2.5
+  _deathExplosionDamage: 25
+  _deathBaseDamageMultiplier: 1
+  _deathEffects:
+  - _type: 1
+    _magnitude: 5.5
+    _duration: 0.2
+    _tickInterval: 0.5
+  _deathExplosionVfxPrefab: {fileID: 8318977045553574889, guid: b791197b534302b4d8f4cef5eed685fd, type: 3}
+  _deathVfxScale: 1

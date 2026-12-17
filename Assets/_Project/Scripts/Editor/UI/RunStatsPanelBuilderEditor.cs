@@ -30,6 +30,7 @@ namespace Project_D.UI.Editor
         private static readonly Color COL_CRIMSON_ACCENT = new Color(0.60f, 0.17f, 0.16f, 1f);
         private static readonly Color COL_OFF_WHITE = new Color(0.96f, 0.94f, 0.89f, 1f);
         private static readonly Color COL_MUTED = new Color(0.42f, 0.32f, 0.22f, 1f);
+        private static readonly Color COL_DESC_INK = new Color(0.28f, 0.20f, 0.13f, 1f);
         private static readonly Color COL_CARD_BG = new Color(0.86f, 0.78f, 0.62f, 1f);
         private static readonly Color COL_TILE_BG = new Color(0.86f, 0.78f, 0.62f, 1f);
         private static readonly Color COL_TAB_INACTIVE = new Color(0.57f, 0.47f, 0.35f, 1f);
@@ -278,8 +279,8 @@ namespace Project_D.UI.Editor
             winRt.anchorMin = new Vector2(0.5f, 0.5f);
             winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.pivot = new Vector2(0.5f, 0.5f);
-            winRt.anchoredPosition = new Vector2(0f, -12f);
-            winRt.sizeDelta = new Vector2(936f, 1210f);
+            winRt.anchoredPosition = new Vector2(0f, -18f);
+            winRt.sizeDelta = new Vector2(956f, 1220f);
 
             var winImg = windowGo.GetComponent<Image>();
             ApplySlicedFrame(winImg, UiThemeFrameSyncEditor.LoadFrameSprite("WoodFrame_Oak.png"), COL_WINDOW_BG, 0.20f);
@@ -309,7 +310,7 @@ namespace Project_D.UI.Editor
             pvlg.childForceExpandHeight = false;
 
             // 1. Overlapping Crimson Title Ribbon (child of Window with LayoutElement.ignoreLayout = true)
-            TMP_Text floorText = BuildTitleRibbon(windowGo.transform);
+            BuildTitleRibbon(windowGo.transform);
 
             // 2. Overlapping Bookmark Tabs (positioned along top edge of Window)
             BuildTabs(windowGo.transform, out Button[] tabButtons, out Image[] tabImages, out Outline[] tabOutlines, out TMP_Text[] tabTexts);
@@ -349,7 +350,7 @@ namespace Project_D.UI.Editor
                 modalRoot,
                 backdropBtn,
                 closeBtn,
-                floorText,
+                null,
                 tabButtons,
                 tabImages,
                 tabOutlines,
@@ -375,7 +376,7 @@ namespace Project_D.UI.Editor
             return root;
         }
 
-        private static TMP_Text BuildTitleRibbon(Transform windowTransform)
+        private static void BuildTitleRibbon(Transform windowTransform)
         {
             var ribbonGo = new GameObject("TitleRibbon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             ribbonGo.layer = 5;
@@ -386,29 +387,16 @@ namespace Project_D.UI.Editor
             rRt.anchorMin = new Vector2(0.5f, 1f);
             rRt.anchorMax = new Vector2(0.5f, 1f);
             rRt.pivot = new Vector2(0.5f, 0.5f);
-            rRt.anchoredPosition = new Vector2(0f, 76f);
-            rRt.sizeDelta = new Vector2(720f, 76f);
+            rRt.anchoredPosition = new Vector2(0f, 92f);
+            rRt.sizeDelta = new Vector2(680f, 70f);
 
             var rImg = ribbonGo.GetComponent<Image>();
             ApplySlicedFrame(rImg, UiThemeFrameSyncEditor.LoadFrameSprite("Ribbon_Crimson.png"), COL_BTN_CLOSE_BG, 0.25f);
             rImg.raycastTarget = false;
 
-            var titleTmp = CreateTmp(ribbonGo.transform, "Title", "CHỈ SỐ & BUFF", 34, FontStyles.Bold, COL_GOLD_TEXT);
+            var titleTmp = CreateTmp(ribbonGo.transform, "Title", "BẢNG CHỈ SỐ", 36, FontStyles.Bold, COL_GOLD_TEXT);
             titleTmp.alignment = TextAlignmentOptions.Center;
-            var tRt = titleTmp.rectTransform;
-            tRt.anchorMin = new Vector2(0f, 0.35f);
-            tRt.anchorMax = new Vector2(1f, 1f);
-            tRt.offsetMin = new Vector2(44f, 0f);
-            tRt.offsetMax = new Vector2(-44f, -4f);
-
-            var floorTmp = CreateTmp(ribbonGo.transform, "Floor", "Tầng 1 · 0 Linh Hồn", 20, FontStyles.Bold, COL_OFF_WHITE);
-            floorTmp.alignment = TextAlignmentOptions.Center;
-            var fRt = floorTmp.rectTransform;
-            fRt.anchorMin = new Vector2(0f, 0f);
-            fRt.anchorMax = new Vector2(1f, 0.42f);
-            fRt.offsetMin = new Vector2(44f, 6f);
-            fRt.offsetMax = new Vector2(-44f, 0f);
-            return floorTmp;
+            StretchFull(titleTmp.rectTransform, 44f, 4f);
         }
 
         private static void BuildTabs(
@@ -433,7 +421,7 @@ namespace Project_D.UI.Editor
             tRt.anchorMax = new Vector2(1f, 1f);
             tRt.pivot = new Vector2(0.5f, 0f);
             tRt.anchoredPosition = new Vector2(0f, -6f);
-            tRt.sizeDelta = new Vector2(-72f, 54f);
+            tRt.sizeDelta = new Vector2(-64f, 72f);
 
             var hlg = tabsGo.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 10f;
@@ -456,7 +444,7 @@ namespace Project_D.UI.Editor
                 var btn = tabGo.GetComponent<Button>();
                 btn.targetGraphic = img;
 
-                var txt = CreateTmp(tabGo.transform, "Label", defaultNames[i], 23, FontStyles.Bold, COL_OFF_WHITE);
+                var txt = CreateTmp(tabGo.transform, "Label", defaultNames[i], 26, FontStyles.Bold, COL_OFF_WHITE);
                 txt.alignment = TextAlignmentOptions.Center;
                 txt.textWrappingMode = TextWrappingModes.NoWrap;
                 txt.overflowMode = TextOverflowModes.Ellipsis;
@@ -482,13 +470,13 @@ namespace Project_D.UI.Editor
             cardGo.layer = 5;
             cardGo.transform.SetParent(parent, false);
             var cardLe = cardGo.GetComponent<LayoutElement>();
-            cardLe.preferredHeight = 120f;
+            cardLe.preferredHeight = 148f;
             cardLe.flexibleHeight = 0f;
             ApplySlicedFrame(cardGo.GetComponent<Image>(), UiThemeFrameSyncEditor.LoadFrameSprite("Parchment_Card.png"), COL_CARD_BG, 0.25f);
 
             var hlg = cardGo.GetComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(14, 16, 12, 12);
-            hlg.spacing = 14f;
+            hlg.padding = new RectOffset(14, 16, 14, 14);
+            hlg.spacing = 16f;
             hlg.childAlignment = TextAnchor.MiddleLeft;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
@@ -499,19 +487,19 @@ namespace Project_D.UI.Editor
             borderGo.layer = 5;
             borderGo.transform.SetParent(cardGo.transform, false);
             var bLe = borderGo.GetComponent<LayoutElement>();
-            bLe.preferredWidth = 94f;
-            bLe.preferredHeight = 94f;
+            bLe.preferredWidth = 120f;
+            bLe.preferredHeight = 120f;
             portraitBorder = borderGo.GetComponent<Image>();
             ApplySlicedFrame(portraitBorder, UiThemeFrameSyncEditor.LoadFrameSprite("PortraitFrame_Brass.png"), new Color(0.24f, 0.17f, 0.13f, 1f), 0.25f);
 
             var pGo = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
             pGo.layer = 5;
             pGo.transform.SetParent(borderGo.transform, false);
-            StretchFull(pGo.GetComponent<RectTransform>(), 8f, 8f);
+            StretchFull(pGo.GetComponent<RectTransform>(), 10f, 10f);
             portraitImg = pGo.GetComponent<Image>();
             portraitImg.preserveAspect = true;
 
-            monogramText = CreateTmp(borderGo.transform, "Monogram", "H", 30, FontStyles.Bold, COL_GOLD_TEXT);
+            monogramText = CreateTmp(borderGo.transform, "Monogram", "H", 36, FontStyles.Bold, COL_GOLD_TEXT);
             monogramText.alignment = TextAlignmentOptions.Center;
             StretchFull(monogramText.rectTransform, 6f, 6f);
 
@@ -520,20 +508,21 @@ namespace Project_D.UI.Editor
             infoGo.transform.SetParent(cardGo.transform, false);
             infoGo.GetComponent<LayoutElement>().flexibleWidth = 1f;
             var ivlg = infoGo.GetComponent<VerticalLayoutGroup>();
-            ivlg.spacing = 4f;
+            ivlg.spacing = 6f;
+            ivlg.childAlignment = TextAnchor.MiddleLeft;
             ivlg.childControlWidth = true;
             ivlg.childControlHeight = true;
             ivlg.childForceExpandWidth = true;
             ivlg.childForceExpandHeight = false;
 
-            nameText = CreateTmp(infoGo.transform, "Name", "Tướng Chính", 30, FontStyles.Bold, COL_INK_DARK);
-            nameText.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+            nameText = CreateTmp(infoGo.transform, "Name", "Tướng Chính", 36, FontStyles.Bold, COL_INK_DARK);
+            nameText.gameObject.AddComponent<LayoutElement>().preferredHeight = 44f;
 
-            subText = CreateTmp(infoGo.transform, "Sub", "Tier 1", 23, FontStyles.Bold, COL_CRIMSON_ACCENT);
-            subText.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            subText = CreateTmp(infoGo.transform, "Sub", "Tier 1", 24, FontStyles.Bold, COL_CRIMSON_ACCENT);
+            subText.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
 
-            extraText = CreateTmp(infoGo.transform, "Extra", "", 21, FontStyles.Normal, COL_MUTED);
-            extraText.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+            extraText = CreateTmp(infoGo.transform, "Extra", "", 22, FontStyles.Normal, COL_MUTED);
+            extraText.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
         }
 
         private static void BuildStatsGrid(Transform parent, out TMP_Text[] statLabels, out TMP_Text[] statValues)
@@ -545,11 +534,11 @@ namespace Project_D.UI.Editor
             gridGo.layer = 5;
             gridGo.transform.SetParent(parent, false);
             var gridLe = gridGo.GetComponent<LayoutElement>();
-            gridLe.preferredHeight = 216f;
+            gridLe.preferredHeight = 176f;
             gridLe.flexibleHeight = 0f;
 
             var grid = gridGo.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(202f, 102f);
+            grid.cellSize = new Vector2(206f, 82f);
             grid.spacing = new Vector2(10f, 10f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 4;
@@ -570,64 +559,45 @@ namespace Project_D.UI.Editor
 
             for (int i = 0; i < RunStatsPanelUI.STAT_TILE_COUNT; i++)
             {
-                var tileGo = new GameObject($"StatTile_{i}", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
+                var tileGo = new GameObject($"StatTile_{i}", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
                 tileGo.layer = 5;
                 tileGo.transform.SetParent(gridGo.transform, false);
                 ApplySlicedFrame(tileGo.GetComponent<Image>(), cardSprite, COL_TILE_BG, 0.25f);
 
-                var tvlg = tileGo.GetComponent<VerticalLayoutGroup>();
-                tvlg.padding = new RectOffset(10, 10, 10, 8);
-                tvlg.spacing = 4f;
-                tvlg.childAlignment = TextAnchor.MiddleLeft;
-                tvlg.childControlWidth = true;
-                tvlg.childControlHeight = true;
-                tvlg.childForceExpandWidth = true;
-                tvlg.childForceExpandHeight = false;
-
-                var topRowGo = new GameObject("Top", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-                topRowGo.layer = 5;
-                topRowGo.transform.SetParent(tileGo.transform, false);
-                topRowGo.GetComponent<LayoutElement>().preferredHeight = 36f;
-
-                var thlg = topRowGo.GetComponent<HorizontalLayoutGroup>();
+                var thlg = tileGo.GetComponent<HorizontalLayoutGroup>();
+                thlg.padding = new RectOffset(10, 10, 8, 8);
                 thlg.spacing = 8f;
-                thlg.childAlignment = TextAnchor.MiddleLeft;
+                thlg.childAlignment = TextAnchor.MiddleCenter;
                 thlg.childControlWidth = true;
                 thlg.childControlHeight = true;
                 thlg.childForceExpandWidth = false;
+                thlg.childForceExpandHeight = false;
 
                 Sprite iconSprite = i < statIconPaths.Length ? UiThemeFrameSyncEditor.LoadStatIcon(statIconPaths[i]) : null;
                 if (iconSprite != null)
                 {
                     var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                     iconGo.layer = 5;
-                    iconGo.transform.SetParent(topRowGo.transform, false);
+                    iconGo.transform.SetParent(tileGo.transform, false);
                     var iconLe = iconGo.GetComponent<LayoutElement>();
-                    iconLe.preferredWidth = 30f;
-                    iconLe.preferredHeight = 30f;
+                    iconLe.preferredWidth = 40f;
+                    iconLe.preferredHeight = 40f;
                     var iconImg = iconGo.GetComponent<Image>();
                     iconImg.sprite = iconSprite;
                     iconImg.preserveAspect = true;
                     iconImg.raycastTarget = false;
                 }
 
-                var val = CreateTmp(topRowGo.transform, "Value", "0", 24, FontStyles.Bold, COL_INK_DARK);
+                var val = CreateTmp(tileGo.transform, "Value", "0", 28, FontStyles.Bold, COL_INK_DARK);
                 val.alignment = TextAlignmentOptions.MidlineLeft;
                 val.textWrappingMode = TextWrappingModes.NoWrap;
+                val.overflowMode = TextOverflowModes.Ellipsis;
                 val.enableAutoSizing = true;
-                val.fontSizeMin = 18;
-                val.fontSizeMax = 25;
+                val.fontSizeMin = 17;
+                val.fontSizeMax = 28;
                 val.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-                var lbl = CreateTmp(tileGo.transform, "Label", "Chỉ số", 19, FontStyles.Normal, COL_MUTED);
-                lbl.alignment = TextAlignmentOptions.MidlineLeft;
-                lbl.textWrappingMode = TextWrappingModes.NoWrap;
-                lbl.enableAutoSizing = true;
-                lbl.fontSizeMin = 15;
-                lbl.fontSizeMax = 19;
-                lbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
-
-                statLabels[i] = lbl;
+                statLabels[i] = null;
                 statValues[i] = val;
             }
         }
@@ -638,12 +608,13 @@ namespace Project_D.UI.Editor
             hdrGo.layer = 5;
             hdrGo.transform.SetParent(parent, false);
             var hdrLe = hdrGo.GetComponent<LayoutElement>();
-            hdrLe.preferredHeight = 38f;
+            hdrLe.preferredHeight = 32f;
             hdrLe.flexibleHeight = 0f;
 
-            var tmp = CreateTmp(hdrGo.transform, "Title", "NỘI TẠI & BUFF", 25, FontStyles.Bold, COL_CRIMSON_ACCENT);
+            var tmp = CreateTmp(hdrGo.transform, "Title", "KỸ NĂNG NHÂN VẬT", 28, FontStyles.Bold, COL_CRIMSON_ACCENT);
             tmp.alignment = TextAlignmentOptions.MidlineLeft;
-            StretchFull(tmp.rectTransform);
+            StretchFull(tmp.rectTransform, 14f, 0f);
+            tmp.rectTransform.offsetMax = new Vector2(-12f, 0f);
             return tmp;
         }
 
@@ -668,7 +639,11 @@ namespace Project_D.UI.Editor
             var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
             viewportGo.layer = 5;
             viewportGo.transform.SetParent(scrollGo.transform, false);
-            StretchFull(viewportGo.GetComponent<RectTransform>(), 8f, 8f);
+            var vpRt = viewportGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = new Vector2(8f, 8f);
+            vpRt.offsetMax = new Vector2(-8f, -2f);
             var vpImg = viewportGo.GetComponent<Image>();
             vpImg.color = Color.clear;
             vpImg.raycastTarget = true;
@@ -684,7 +659,7 @@ namespace Project_D.UI.Editor
             contentRt.offsetMax = Vector2.zero;
 
             var cvlg = contentGo.GetComponent<VerticalLayoutGroup>();
-            cvlg.padding = new RectOffset(4, 4, 4, 8);
+            cvlg.padding = new RectOffset(4, 4, 0, 8);
             cvlg.spacing = 10f;
             cvlg.childControlWidth = true;
             cvlg.childControlHeight = true;
@@ -716,9 +691,10 @@ namespace Project_D.UI.Editor
 
         private static TMP_Text BuildDividerTemplate(Transform content)
         {
-            var tmp = CreateTmp(content, "DividerTemplate", "NỘI TẠI", 22, FontStyles.Bold, COL_CRIMSON_ACCENT);
-            tmp.alignment = TextAlignmentOptions.MidlineLeft;
-            tmp.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+            var tmp = CreateTmp(content, "DividerTemplate", "BUFF CHUNG TRONG RUN", 26, FontStyles.Bold, COL_CRIMSON_ACCENT);
+            tmp.alignment = TextAlignmentOptions.BottomLeft;
+            tmp.margin = new Vector4(2f, 14f, 0f, 2f);
+            tmp.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
             tmp.gameObject.SetActive(false);
             return tmp;
         }
@@ -783,7 +759,7 @@ namespace Project_D.UI.Editor
             thlg.childControlHeight = true;
             thlg.childForceExpandWidth = false;
 
-            var titleTmp = CreateTmp(topRowGo.transform, "Title", "Buff Title", 24, FontStyles.Bold, COL_INK_DARK);
+            var titleTmp = CreateTmp(topRowGo.transform, "Title", "Buff Title", 28, FontStyles.Bold, COL_INK_DARK);
             titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
             titleTmp.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
@@ -791,15 +767,15 @@ namespace Project_D.UI.Editor
             badgeGo.layer = 5;
             badgeGo.transform.SetParent(topRowGo.transform, false);
             var badgeLe = badgeGo.GetComponent<LayoutElement>();
-            badgeLe.preferredWidth = 140f;
-            badgeLe.preferredHeight = 32f;
+            badgeLe.preferredWidth = 154f;
+            badgeLe.preferredHeight = 36f;
             var badgeBg = badgeGo.GetComponent<Image>();
 
-            var badgeTmp = CreateTmp(badgeGo.transform, "Text", "x1", 19, FontStyles.Bold, COL_GOLD_TEXT);
+            var badgeTmp = CreateTmp(badgeGo.transform, "Text", "x1", 21, FontStyles.Bold, COL_OFF_WHITE);
             badgeTmp.alignment = TextAlignmentOptions.Center;
             StretchFull(badgeTmp.rectTransform, 6f, 2f);
 
-            var descTmp = CreateTmp(textColGo.transform, "Desc", "Description", 22, FontStyles.Normal, COL_MUTED);
+            var descTmp = CreateTmp(textColGo.transform, "Desc", "Description", 27, FontStyles.Normal, COL_DESC_INK);
             descTmp.alignment = TextAlignmentOptions.TopLeft;
             descTmp.textWrappingMode = TextWrappingModes.Normal;
 
@@ -813,6 +789,7 @@ namespace Project_D.UI.Editor
                 badgeBg,
                 badgeTmp,
                 descTmp);
+            rowItem.SetFallbackIcon(UiThemeFrameSyncEditor.LoadStatIcon("Assets/_Project/Art/UI/HUD/Hud_WaveFilled.png"));
 
             go.SetActive(false);
             return rowItem;
@@ -853,9 +830,9 @@ namespace Project_D.UI.Editor
             Sprite hpFill = UiThemeFrameSyncEditor.LoadFrameSprite("HudBar_Fill_HP.png");
             Sprite expFill = UiThemeFrameSyncEditor.LoadFrameSprite("HudBar_Fill_EXP.png");
 
-            ApplyBarSprite(FindChildRecursive(canvasRoot, "HPBar_BG"), barFrame, Image.Type.Sliced, 0.25f);
+            ApplyBarSprite(FindChildRecursive(canvasRoot, "HPBar_BG"), barFrame, Image.Type.Sliced, 0.5f);
             ApplyBarSprite(FindChildRecursive(canvasRoot, "HPBar_Fill"), hpFill, Image.Type.Filled, 1f);
-            ApplyBarSprite(FindChildRecursive(canvasRoot, "ExpBar_BG"), barFrame, Image.Type.Sliced, 0.25f);
+            ApplyBarSprite(FindChildRecursive(canvasRoot, "ExpBar_BG"), barFrame, Image.Type.Sliced, 0.5f);
             ApplyBarSprite(FindChildRecursive(canvasRoot, "ExpBar_Fill"), expFill, Image.Type.Filled, 1f);
         }
 
@@ -885,6 +862,8 @@ namespace Project_D.UI.Editor
                 img.color = fallbackColor.a > 0f ? fallbackColor : Color.white;
             }
         }
+
+        public static Canvas FindMainHudCanvasPublic() => FindMainHudCanvas();
 
         private static Canvas FindMainHudCanvas()
         {

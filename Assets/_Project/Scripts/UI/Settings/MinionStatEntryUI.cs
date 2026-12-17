@@ -154,25 +154,47 @@ namespace Project_D.UI.Settings
                 _countText.text = $"Số lượng: <color={countColor}><b>{aliveCount}/{totalCount}</b></color>";
             }
 
-            // 3. Thông số chiến đấu
+            // 3. Thông số chiến đấu (tính cả buff đội hình từ MinionManager nếu có)
+            float hpPct = MinionManager.Instance != null ? MinionManager.Instance.MinionMaxHealthBonusPercent : 0f;
+            float dmgMult = MinionManager.Instance != null ? MinionManager.Instance.MinionDamageMultiplier : 1f;
+            float spdMult = MinionManager.Instance != null ? MinionManager.Instance.MinionAttackSpeedMultiplier : 1f;
+            float respMult = MinionManager.Instance != null ? MinionManager.Instance.MinionRespawnTimeMultiplier : 1f;
+
+            int effectiveDmg = Mathf.Max(1, Mathf.RoundToInt(data.AttackDamage * dmgMult));
+            if (data.SharedAttack != null)
+            {
+                effectiveDmg = data.SharedAttack.ResolveDamage(new Project_D.Enemies.Attacks.AttackCasterContext
+                {
+                    CasterFaction = Project_D.Enemies.Attacks.CombatFaction.PlayerAlly,
+                    BaseDamage = effectiveDmg
+                });
+            }
+            float effectiveSpd = Mathf.Max(0.1f, data.AttackSpeed * spdMult);
+            int effectiveHp = Mathf.Max(1, Mathf.RoundToInt(data.MaxHealth * (1f + hpPct)));
+            float effectiveRespawn = Mathf.Max(1f, data.RespawnDuration * respMult);
+            float effectiveRange = data.SharedAttack != null ? Mathf.Max(data.AttackRange, data.SharedAttack.TriggerRange) : data.AttackRange;
+
             if (_damageText != null)
             {
-                _damageText.text = $"Sát thương: <color=#FFD54F><b>{data.AttackDamage}</b></color>";
+                _damageText.text = $"Sát thương: <color=#FFD54F><b>{effectiveDmg}</b></color>";
             }
 
             if (_attackSpeedText != null)
             {
-                _attackSpeedText.text = $"Tốc độ đánh: <color=#81D4FA><b>{data.AttackSpeed:0.1f} đòn/s</b></color>";
+                _attackSpeedText.text = $"Tốc độ đánh: <color=#81D4FA><b>{effectiveSpd:0.#} đòn/s</b></color>";
             }
 
             if (_rangeText != null)
             {
-                _rangeText.text = $"Tầm đánh: <color=#A5D6A7><b>{data.AttackRange:0.1f}m</b></color>";
+                _rangeText.text = $"Tầm đánh: <color=#A5D6A7><b>{effectiveRange:0.1f}m</b></color>";
             }
 
             if (_methodText != null)
             {
-                _methodText.text = $"Cách đánh: <color=#CE93D8><b>{GetAttackMethodName(data.AttackMethod)}</b></color>";
+                string methodLabel = data.SharedAttack != null && !string.IsNullOrEmpty(data.SharedAttack.AttackName)
+                    ? data.SharedAttack.AttackName
+                    : GetAttackMethodName(data.AttackMethod);
+                _methodText.text = $"Cách đánh: <color=#CE93D8><b>{methodLabel}</b></color>";
             }
 
             if (_moveSpeedText != null)
@@ -182,12 +204,12 @@ namespace Project_D.UI.Settings
 
             if (_maxHealthText != null)
             {
-                _maxHealthText.text = $"Máu tối đa: <color=#81C784><b>{data.MaxHealth}</b></color>";
+                _maxHealthText.text = $"Máu tối đa: <color=#81C784><b>{effectiveHp}</b></color>";
             }
 
             if (_respawnText != null)
             {
-                _respawnText.text = $"Hồi sinh sau: <color=#FFB74D><b>{data.RespawnDuration:0}s</b></color>";
+                _respawnText.text = $"Hồi sinh sau: <color=#FFB74D><b>{effectiveRespawn:0.#}s</b></color>";
             }
         }
 

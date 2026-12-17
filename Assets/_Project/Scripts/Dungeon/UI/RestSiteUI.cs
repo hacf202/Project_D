@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using TMPro;
 using Project_D.Player;
 using Project_D.Dungeon.Run;
+using Project_D.UI;
 
 namespace Project_D.Dungeon.UI
 {
@@ -23,6 +24,7 @@ namespace Project_D.Dungeon.UI
         [Header("Texts")]
         [SerializeField] private TMP_Text _soulsCostText;
         [SerializeField] private TMP_Text _playerHealthText;
+        [SerializeField] private TMP_Text _currentSoulsText;
 
         [Header("Cost Configuration")]
         [SerializeField] private int _fullHealSoulCost = 50;
@@ -59,7 +61,7 @@ namespace Project_D.Dungeon.UI
 
         private void UpdateUI()
         {
-            var health = FindAnyObjectByType<PlayerHealth>();
+            var health = PlayerHealth.Instance;
             if (health != null && _playerHealthText != null)
             {
                 _playerHealthText.text = $"Máu hiện tại: {health.CurrentHealth} / {health.MaxHealth}";
@@ -67,7 +69,11 @@ namespace Project_D.Dungeon.UI
 
             if (_soulsCostText != null)
             {
-                _soulsCostText.text = $"Hồi Đầy Máu (Tốn {_fullHealSoulCost} Souls)";
+                _soulsCostText.text = _fullHealSoulCost.ToString();
+            }
+            if (_currentSoulsText != null && RunManager.Instance != null)
+            {
+                _currentSoulsText.text = $"{RunManager.Instance.CurrentSouls}";
             }
 
             if (_fullHealSoulsButton != null && RunManager.Instance != null)
@@ -79,7 +85,7 @@ namespace Project_D.Dungeon.UI
 
         private void OnFreeRestClicked()
         {
-            var health = FindAnyObjectByType<PlayerHealth>();
+            var health = PlayerHealth.Instance;
             if (health != null)
             {
                 health.HealPercent(0.3f);
@@ -93,7 +99,7 @@ namespace Project_D.Dungeon.UI
         {
             if (RunManager.Instance != null && RunManager.Instance.SpendSouls(_fullHealSoulCost))
             {
-                var health = FindAnyObjectByType<PlayerHealth>();
+                var health = PlayerHealth.Instance;
                 if (health != null)
                 {
                     health.HealFull();
@@ -117,30 +123,12 @@ namespace Project_D.Dungeon.UI
 
         private void ShowPanel()
         {
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 1f;
-                _canvasGroup.interactable = true;
-                _canvasGroup.blocksRaycasts = true;
-            }
-            else if (_panel != null)
-            {
-                _panel.SetActive(true);
-            }
+            SubCanvasPanelUtility.SetVisible(_panel != null ? _panel : gameObject, true, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
 
         private void HidePanel()
         {
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 0f;
-                _canvasGroup.interactable = false;
-                _canvasGroup.blocksRaycasts = false;
-            }
-            else if (_panel != null && _panel != gameObject)
-            {
-                _panel.SetActive(false);
-            }
+            SubCanvasPanelUtility.SetVisible(_panel != null ? _panel : gameObject, false, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
     }
 }

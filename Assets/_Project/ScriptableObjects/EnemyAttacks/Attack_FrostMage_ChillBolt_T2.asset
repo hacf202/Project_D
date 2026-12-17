@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ba63aaf3eaf7e843b7ee6eaaa3b434a, type: 3}
+  m_Name: Attack_FrostMage_ChillBolt_T2
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.Attacks.ProjectileVolleyAttackSO
+  _attackName: "Song Tia B\u0103ng Gi\xE1"
+  _minRange: 0
+  _triggerRange: 6.8
+  _cooldown: 1.25
+  _requiresLineOfSight: 1
+  _priority: 0
+  _weight: 1
+  _windupDuration: 0.2
+  _activeDuration: 0
+  _tickInterval: 0.5
+  _lockMovementDuringWindup: 0
+  _showDangerTelegraph: 0
+  _telegraphColor: {r: 1, g: 0.28, b: 0.22, a: 1}
+  _flatDamage: 0
+  _damageMultiplier: 1.15
+  _aoeRadius: 1.8
+  _effects:
+  - _type: 2
+    _magnitude: 0.4
+    _duration: 2.6
+    _tickInterval: 0.5
+  _windupVfxPrefab: {fileID: 0}
+  _executeVfxPrefab: {fileID: 4811616968135265886, guid: ac2174e8503b1d64684dcd26d9ced7b8, type: 3}
+  _executeVfxScale: 0.6
+  _executeVfxOffset: {x: 0, y: 0}
+  _damageDelaySeconds: 0
+  _projectilePrefab: {fileID: 2988801829574411482, guid: e735d5271bba36343900e24235c3d816, type: 3}
+  _projectileCount: 2
+  _spreadAngle: 18
+  _fullCircle360: 0
+  _projectileSpeed: 9.5
+  _spawnOffset: 0.45

@@ -23,7 +23,7 @@ namespace Project_D.Dungeon.Interactions
         [SerializeField] private InteractionType _type = InteractionType.RestSite;
         [SerializeField] private string _promptText = "Chạm để tương tác";
         [SerializeField] private bool _oneTimeUse = true;
-        [SerializeField] private string _targetSceneName = "SampleScene";
+        [SerializeField] private string _targetSceneName = "InGame";
 
         [Header("Visual Prompt")]
         [SerializeField] private GameObject _promptBubble;
@@ -31,11 +31,13 @@ namespace Project_D.Dungeon.Interactions
 
         private bool _isUsed = false;
         private bool _isPlayerInRange = false;
+        private Camera _mainCamera;
 
         public InteractionType Type => _type;
 
         private void Awake()
         {
+            _mainCamera = Camera.main;
             var col = GetComponent<Collider2D>();
             if (col != null) col.isTrigger = true;
 
@@ -99,7 +101,8 @@ namespace Project_D.Dungeon.Interactions
             bool mouseTapped = false;
             if (UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
             {
-                Vector2 mouseWorld = Camera.main != null ? (Vector2)Camera.main.ScreenToWorldPoint(UnityEngine.InputSystem.Mouse.current.position.ReadValue()) : Vector2.zero;
+                if (_mainCamera == null) _mainCamera = Camera.main;
+                Vector2 mouseWorld = _mainCamera != null ? (Vector2)_mainCamera.ScreenToWorldPoint(UnityEngine.InputSystem.Mouse.current.position.ReadValue()) : Vector2.zero;
                 var hit = Physics2D.OverlapPoint(mouseWorld);
                 if (hit != null && (hit.transform == transform || hit.transform.IsChildOf(transform)))
                 {
@@ -209,7 +212,7 @@ namespace Project_D.Dungeon.Interactions
             SceneManager.LoadScene(_targetSceneName);
         }
 
-        public void Configure(InteractionType type, string promptText, bool oneTimeUse, string targetSceneName = "SampleScene")
+        public void Configure(InteractionType type, string promptText, bool oneTimeUse, string targetSceneName = "InGame")
         {
             _type = type;
             _promptText = promptText;

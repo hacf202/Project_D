@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d669734d7e4adc4ca0c2dd927a723ef, type: 3}
+  m_Name: Ability_FrostArcaneAura
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.Abilities.PeriodicPulseAbilitySO
+  _abilityId: frost_arcane_aura
+  _displayName: "H\xE0n Kh\xED C\u1ED5 Ng\u1EEF"
+  _description: "M\u1ED7i 2.5 gi\xE2y t\u1ECFa v\xF2ng b\u0103ng 3.2m g\xE2y s\xE1t
+    th\u01B0\u01A1ng v\xE0 l\xE0m ch\u1EADm 30% k\u1EBB \u0111\u1ECBch."
+  _icon: {fileID: 21300000, guid: 67470b6b5d70ef544918f763742f2745, type: 3}
+  _cooldown: 0
+  _pulseKind: 0
+  _interval: 2.5
+  _radius: 3.2
+  _triggerImmediately: 0
+  _flatAmount: 8
+  _baseDamageMultiplier: 0.45
+  _targetMaxHpPercentHeal: 0
+  _effects:
+  - _type: 2
+    _magnitude: 0.3
+    _duration: 2
+    _tickInterval: 0.5
+  _pulseVfxPrefab: {fileID: 5716913168713013522, guid: 9c40f8cbf3ba7b9499ff30ee52868cc6, type: 3}
+  _pulseVfxScale: 0.7

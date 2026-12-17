@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 658e8778e5126494b83f6d9e2ad6e04a, type: 3}
+  m_Name: Weapon_Witchhunter_T3
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.WeaponDataSO
+  _weaponName: "H\u1ECFa Ng\u1EE5c Li\xEAn Thanh (T3)"
+  _icon: {fileID: -5223312331172966667, guid: f686aaa7733750043871aebe7fa0feb4, type: 3}
+  _damage: 30
+  _knockbackForce: 0
+  _projectilePrefab: {fileID: 6811489032236033356, guid: d8884bb669e8e65409e8ebe25d1e8855, type: 3}
+  _fireRate: 3.1
+  _range: 9.5
+  _projectilesPerShot: 3
+  _spreadAngle: 22
+  _sharedAttack: {fileID: 0}
+  _attackVfxPrefab: {fileID: 0}
+  _attackVfxScale: 1

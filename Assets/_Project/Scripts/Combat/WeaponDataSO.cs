@@ -1,4 +1,5 @@
 using UnityEngine;
+using Project_D.Enemies.Attacks;
 
 namespace Project_D.Combat
 {
@@ -19,6 +20,14 @@ namespace Project_D.Combat
         [SerializeField] private int _projectilesPerShot = 1;      // Số viên đạn mỗi phát bắn (Pistol = 1, Shotgun = 3-5)
         [SerializeField] private float _spreadAngle = 0f;          // Độ xòe góc bắn (dành cho súng chùm)
 
+        [Header("Shared Attack Pool (Optional)")]
+        [Tooltip("Gắn bất kỳ AttackSO nào (MeleeArc, GroundZone, ProjectileVolley, RadialSlam, Summon) để người chơi dùng chung bộ kỹ năng.")]
+        [SerializeField] private EnemyAttackSO _sharedAttack;
+
+        [Header("Visual Effects")]
+        [SerializeField] private GameObject _attackVfxPrefab;
+        [SerializeField] private float _attackVfxScale = 1f;
+
         // Các thuộc tính chỉ đọc (Read-only properties) để WeaponController lấy thông số
         public string WeaponName => _weaponName;
         public Sprite Icon => _icon;
@@ -29,5 +38,17 @@ namespace Project_D.Combat
         public float Range => _range;
         public int ProjectilesPerShot => _projectilesPerShot;
         public float SpreadAngle => _spreadAngle;
+        public EnemyAttackSO SharedAttack => _sharedAttack;
+        public GameObject AttackVfxPrefab => _attackVfxPrefab;
+        public float AttackVfxScale => _attackVfxScale;
+
+        public void ConfigureRuntime(string weaponName, EnemyAttackSO sharedAttack, float range = 7f, float fireRate = 1.5f, int damage = 15)
+        {
+            _weaponName = weaponName;
+            _sharedAttack = sharedAttack;
+            _range = range;
+            _fireRate = fireRate;
+            _damage = damage;
+        }
     }
 }

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 658e8778e5126494b83f6d9e2ad6e04a, type: 3}
+  m_Name: Weapon_MageHero_T1
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.WeaponDataSO
+  _weaponName: "Tr\u01B0\u1EE3ng Huy\u1EC1n C\u1EA7u (T1)"
+  _icon: {fileID: -6648133600590162143, guid: c82974bb9a8384d43893ef975cac724c, type: 3}
+  _damage: 20
+  _knockbackForce: 0
+  _projectilePrefab: {fileID: 6811489032236033356, guid: 07e74ba5dc2766b448445ff7bc5168ad, type: 3}
+  _fireRate: 1.65
+  _range: 8.5
+  _projectilesPerShot: 1
+  _spreadAngle: 0
+  _sharedAttack: {fileID: 0}
+  _attackVfxPrefab: {fileID: 0}
+  _attackVfxScale: 1

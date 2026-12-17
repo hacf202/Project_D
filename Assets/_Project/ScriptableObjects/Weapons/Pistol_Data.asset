@@ -21,3 +21,6 @@ MonoBehaviour:
   _range: 8
   _projectilesPerShot: 1
   _spreadAngle: 0
+  _sharedAttack: {fileID: 0}
+  _attackVfxPrefab: {fileID: 5716913168713013522, guid: 9c40f8cbf3ba7b9499ff30ee52868cc6, type: 3}
+  _attackVfxScale: 0.3

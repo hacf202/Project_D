@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using TMPro;
 using Project_D.Player;
 using Project_D.Dungeon.Run;
+using Project_D.UI;
 
 namespace Project_D.Dungeon.UI
 {
@@ -19,21 +20,25 @@ namespace Project_D.Dungeon.UI
         [SerializeField] private TMP_Text _soulsBalanceText;
         [SerializeField] private Button _leaveShopButton;
 
-        [Header("Item 1: Bình Máu (+40 HP)")]
+        [Header("Item 1: Bình Máu")]
         [SerializeField] private Button _healPotionButton;
         [SerializeField] private int _healCost = 20;
+        [SerializeField] private int _healAmount = 40;
 
-        [Header("Item 2: Tăng Sát Thương (+5 Dmg)")]
+        [Header("Item 2: Tăng Sát Thương")]
         [SerializeField] private Button _damageButton;
         [SerializeField] private int _damageCost = 45;
+        [SerializeField] private int _damageBonusPerPurchase = 5;
 
-        [Header("Item 3: Tăng Tốc Độ Bắn (+20%)")]
+        [Header("Item 3: Tăng Tốc Độ Bắn")]
         [SerializeField] private Button _fireRateButton;
         [SerializeField] private int _fireRateCost = 35;
+        [SerializeField] private float _fireRateBonusPerPurchase = 0.2f;
 
-        [Header("Item 4: Tăng Đạn Chùm (+1 Đạn)")]
+        [Header("Item 4: Tăng Đạn Chùm")]
         [SerializeField] private Button _multiShotButton;
         [SerializeField] private int _multiShotCost = 60;
+        [SerializeField] private int _projectilesBonusPerPurchase = 1;
 
         private Action _onFinishedCallback;
 
@@ -87,7 +92,7 @@ namespace Project_D.Dungeon.UI
             int currentSouls = RunManager.Instance != null ? RunManager.Instance.CurrentSouls : 0;
             if (_soulsBalanceText != null)
             {
-                _soulsBalanceText.text = $"Linh Hồn: {currentSouls} Souls";
+                _soulsBalanceText.text = currentSouls.ToString();
             }
 
             // Cập nhật trạng thái bấm của các nút tùy thuộc vào số Souls
@@ -101,12 +106,12 @@ namespace Project_D.Dungeon.UI
         {
             if (RunManager.Instance != null && RunManager.Instance.SpendSouls(_healCost))
             {
-                var health = FindAnyObjectByType<PlayerHealth>();
+                var health = PlayerHealth.Instance;
                 if (health != null)
                 {
-                    health.Heal(40);
+                    health.Heal(_healAmount);
                 }
-                Debug.Log("<color=green>[SHOP PURCHASE]</color> Đã mua Bình Máu (+40 HP)!");
+                Debug.Log($"<color=green>[SHOP PURCHASE]</color> Đã mua Bình Máu (+{_healAmount} HP)!");
             }
         }
 
@@ -114,8 +119,15 @@ namespace Project_D.Dungeon.UI
         {
             if (RunManager.Instance != null && RunManager.Instance.SpendSouls(_damageCost))
             {
-                PlayerStats.Instance?.AddDamageBonus(5);
-                Debug.Log("<color=green>[SHOP PURCHASE]</color> Đã mua Tăng Sát Thương (+5 Damage)!");
+                PlayerStats.Instance?.AddDamageBonus(_damageBonusPerPurchase);
+                Upgrades.UpgradeManager.Instance?.RecordExternalBuff(
+                    "shop_damage",
+                    "Cường Hóa Sát Thương (Shop)",
+                    $"+{_damageBonusPerPurchase} Sát thương mỗi phát đạn",
+                    null,
+                    false,
+                    Upgrades.UpgradeType.Damage);
+                Debug.Log($"<color=green>[SHOP PURCHASE]</color> Đã mua Tăng Sát Thương (+{_damageBonusPerPurchase} Damage)!");
             }
         }
 
@@ -123,8 +135,16 @@ namespace Project_D.Dungeon.UI
         {
             if (RunManager.Instance != null && RunManager.Instance.SpendSouls(_fireRateCost))
             {
-                PlayerStats.Instance?.AddFireRateBonus(0.2f);
-                Debug.Log("<color=green>[SHOP PURCHASE]</color> Đã mua Tăng Tốc Độ Bắn (+20%)!");
+                PlayerStats.Instance?.AddFireRateBonus(_fireRateBonusPerPurchase);
+                int pct = Mathf.RoundToInt(_fireRateBonusPerPurchase * 100f);
+                Upgrades.UpgradeManager.Instance?.RecordExternalBuff(
+                    "shop_firerate",
+                    "Cường Hóa Tốc Bắn (Shop)",
+                    $"+{pct}% Tốc độ bắn",
+                    null,
+                    false,
+                    Upgrades.UpgradeType.FireRate);
+                Debug.Log($"<color=green>[SHOP PURCHASE]</color> Đã mua Tăng Tốc Độ Bắn (+{pct}%)!");
             }
         }
 
@@ -132,8 +152,15 @@ namespace Project_D.Dungeon.UI
         {
             if (RunManager.Instance != null && RunManager.Instance.SpendSouls(_multiShotCost))
             {
-                PlayerStats.Instance?.AddProjectilesBonus(1);
-                Debug.Log("<color=green>[SHOP PURCHASE]</color> Đã mua Tăng Đạn Chùm (+1 Viên)! Bắn thêm 1 tia.");
+                PlayerStats.Instance?.AddProjectilesBonus(_projectilesBonusPerPurchase);
+                Upgrades.UpgradeManager.Instance?.RecordExternalBuff(
+                    "shop_multishot",
+                    "Đạn Chùm (Shop)",
+                    $"+{_projectilesBonusPerPurchase} Viên đạn mỗi loạt",
+                    null,
+                    false,
+                    Upgrades.UpgradeType.Projectiles);
+                Debug.Log($"<color=green>[SHOP PURCHASE]</color> Đã mua Tăng Đạn Chùm (+{_projectilesBonusPerPurchase} Viên)! Bắn thêm tia.");
             }
         }
 
@@ -146,30 +173,12 @@ namespace Project_D.Dungeon.UI
 
         private void ShowPanel()
         {
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 1f;
-                _canvasGroup.interactable = true;
-                _canvasGroup.blocksRaycasts = true;
-            }
-            else if (_panel != null)
-            {
-                _panel.SetActive(true);
-            }
+            SubCanvasPanelUtility.SetVisible(_panel != null ? _panel : gameObject, true, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
 
         private void HidePanel()
         {
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 0f;
-                _canvasGroup.interactable = false;
-                _canvasGroup.blocksRaycasts = false;
-            }
-            else if (_panel != null && _panel != gameObject)
-            {
-                _panel.SetActive(false);
-            }
+            SubCanvasPanelUtility.SetVisible(_panel != null ? _panel : gameObject, false, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
     }
 }

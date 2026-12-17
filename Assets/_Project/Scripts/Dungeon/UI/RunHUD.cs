@@ -8,35 +8,37 @@ using Project_D.UI;
 
 namespace Project_D.Dungeon.UI
 {
+    [DefaultExecutionOrder(100)]
     public class RunHUD : MonoBehaviour
     {
         public static RunHUD Instance { get; private set; }
 
-        private const float ICON_TEXT_GAP = 10f;
+        private const float HUD_SCALE = 1.075f;
+        private const float ICON_TEXT_GAP = 11f;
 
         private const float FLOOR_LEFT_X = 18f;
-        private const float FLOOR_TOP_Y = -94f;
-        private const float FLOOR_HEIGHT = 46f;
-        private const float FLOOR_FONT_SIZE = 36f;
+        private const float FLOOR_TOP_Y = -97f;
+        private const float FLOOR_HEIGHT = 49.5f;
+        private const float FLOOR_FONT_SIZE = 38.7f;
 
-        private const float ROOM_TOP_Y = -144f;
-        private const float ROOM_HEIGHT = 46f;
-        private const float ROOM_ICON_SIZE = 44f;
+        private const float ROOM_TOP_Y = -151f;
+        private const float ROOM_HEIGHT = 49.5f;
+        private const float ROOM_ICON_SIZE = 47.5f;
 
-        private const float SOUL_RIGHT_X = -88f;
+        private const float SOUL_RIGHT_X = -93f;
         private const float SOUL_TOP_Y = -40f;
-        private const float SOUL_HEIGHT = 50f;
-        private const float SOUL_ICON_SIZE = 46f;
-        private const float SOUL_FONT_SIZE = 38f;
+        private const float SOUL_HEIGHT = 54f;
+        private const float SOUL_ICON_SIZE = 49.5f;
+        private const float SOUL_FONT_SIZE = 41f;
 
-        private const float WAVE_PIPS_TOP_Y = -94f;
-        private const float WAVE_PIP_SIZE = 40f;
-        private const float WAVE_PIP_STEP = 46f;
+        private const float WAVE_PIPS_TOP_Y = -97f;
+        private const float WAVE_PIP_SIZE = 43f;
+        private const float WAVE_PIP_STEP = 49.5f;
 
-        private const float ENEMY_TOP_Y = -142f;
-        private const float ENEMY_HEIGHT = 46f;
-        private const float ENEMY_ICON_SIZE = 42f;
-        private const float ENEMY_FONT_SIZE = 36f;
+        private const float ENEMY_TOP_Y = -149f;
+        private const float ENEMY_HEIGHT = 49.5f;
+        private const float ENEMY_ICON_SIZE = 45.2f;
+        private const float ENEMY_FONT_SIZE = 38.7f;
 
         [Header("Icon Configuration")]
         [SerializeField] private HudIconConfigSO _iconConfig;
@@ -66,6 +68,14 @@ namespace Project_D.Dungeon.UI
         [SerializeField] private float _bannerDuration = 2.5f;
 
         private readonly List<Image> _wavePips = new List<Image>();
+        private CanvasGroup _roomClearedCg;
+        private Coroutine _roomClearedCoroutine;
+        private int _lastFloor = -1;
+        private int _lastSouls = -1;
+        private int _lastWave = -1;
+        private int _lastTotalWaves = -1;
+        private int _lastRemaining = -1;
+        private int _lastTotalInWave = -1;
 
         private void Awake()
         {
@@ -76,13 +86,26 @@ namespace Project_D.Dungeon.UI
             }
             Instance = this;
 
-            if (_roomClearedBanner != null) _roomClearedBanner.SetActive(false);
+            if (_roomClearedBanner != null)
+            {
+                StyleRoomClearedBanner();
+                _roomClearedBanner.SetActive(false);
+            }
             EnsureHudIconElements();
             if (_autoApplyLayoutOnAwake)
             {
                 ApplyCleanHudLayout();
             }
+            else
+            {
+                ScaleExistingHudElements(HUD_SCALE);
+            }
             ApplyHudReadabilityStyle();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         private void OnEnable()
@@ -101,14 +124,49 @@ namespace Project_D.Dungeon.UI
             RoomController.OnWaveProgressChanged -= HandleWaveProgressChanged;
             RoomController.OnRoomCombatStarted -= HandleCombatStarted;
             RoomController.OnRoomCleared -= HandleRoomCleared;
+            if (_roomClearedCoroutine != null)
+            {
+                StopCoroutine(_roomClearedCoroutine);
+                _roomClearedCoroutine = null;
+            }
+            HudVisualStyleHelper.CompleteBanner(this);
         }
 
         private void Start()
         {
-            if (RunManager.Instance != null)
+            SyncFromManagersIfNeeded();
+        }
+
+        private void LateUpdate()
+        {
+            SyncFromManagersIfNeeded();
+        }
+
+        private void SyncFromManagersIfNeeded()
+        {
+            var rm = RunManager.Instance;
+            if (rm != null)
             {
-                HandleFloorChanged(RunManager.Instance.CurrentFloor, RunManager.Instance.CurrentNode);
-                HandleSoulsChanged(RunManager.Instance.CurrentSouls);
+                if (rm.CurrentFloor != _lastFloor)
+                {
+                    HandleFloorChanged(rm.CurrentFloor, rm.CurrentNode);
+                }
+                if (rm.CurrentSouls != _lastSouls)
+                {
+                    HandleSoulsChanged(rm.CurrentSouls);
+                }
+            }
+
+            var rc = RoomController.Instance;
+            if (rc != null && rc.TotalEnemiesInCurrentWave > 0)
+            {
+                if (rc.CurrentWave != _lastWave
+                    || rc.TotalWaves != _lastTotalWaves
+                    || rc.RemainingEnemies != _lastRemaining
+                    || rc.TotalEnemiesInCurrentWave != _lastTotalInWave)
+                {
+                    HandleWaveProgressChanged(rc.CurrentWave, rc.TotalWaves, rc.RemainingEnemies, rc.TotalEnemiesInCurrentWave);
+                }
             }
         }
 
@@ -172,7 +230,7 @@ namespace Project_D.Dungeon.UI
                 rt.pivot = new Vector2(0f, 1f);
                 float textLeftX = hasRoomIcon ? FLOOR_LEFT_X + ROOM_ICON_SIZE + ICON_TEXT_GAP : FLOOR_LEFT_X;
                 rt.anchoredPosition = new Vector2(textLeftX, FLOOR_TOP_Y);
-                rt.sizeDelta = new Vector2(260f, FLOOR_HEIGHT);
+                rt.sizeDelta = new Vector2(300f, FLOOR_HEIGHT);
                 _floorText.fontSize = FLOOR_FONT_SIZE;
                 _floorText.textWrappingMode = TextWrappingModes.NoWrap;
                 _floorText.alignment = TextAlignmentOptions.MidlineLeft;
@@ -199,7 +257,7 @@ namespace Project_D.Dungeon.UI
                 rt.anchorMax = new Vector2(1f, 1f);
                 rt.pivot = new Vector2(1f, 1f);
                 rt.anchoredPosition = new Vector2(SOUL_RIGHT_X, SOUL_TOP_Y);
-                rt.sizeDelta = new Vector2(220f, SOUL_HEIGHT);
+                rt.sizeDelta = new Vector2(260f, SOUL_HEIGHT);
                 _soulsText.fontSize = SOUL_FONT_SIZE;
                 _soulsText.textWrappingMode = TextWrappingModes.NoWrap;
                 _soulsText.alignment = TextAlignmentOptions.MidlineRight;
@@ -211,7 +269,7 @@ namespace Project_D.Dungeon.UI
                 _wavePipsRoot.anchorMax = new Vector2(0.5f, 1f);
                 _wavePipsRoot.pivot = new Vector2(0.5f, 1f);
                 _wavePipsRoot.anchoredPosition = new Vector2(0f, WAVE_PIPS_TOP_Y);
-                _wavePipsRoot.sizeDelta = new Vector2(320f, WAVE_PIP_SIZE);
+                _wavePipsRoot.sizeDelta = new Vector2(368f, WAVE_PIP_SIZE);
             }
 
             if (_waveProgressText != null)
@@ -225,7 +283,7 @@ namespace Project_D.Dungeon.UI
                 rt.anchorMin = new Vector2(0.5f, 1f);
                 rt.anchorMax = new Vector2(0.5f, 1f);
                 rt.pivot = new Vector2(0.5f, 1f);
-                rt.sizeDelta = new Vector2(220f, ENEMY_HEIGHT);
+                rt.sizeDelta = new Vector2(260f, ENEMY_HEIGHT);
                 rt.anchoredPosition = new Vector2(0f, ENEMY_TOP_Y);
                 _remainingEnemiesText.fontSize = ENEMY_FONT_SIZE;
                 _remainingEnemiesText.textWrappingMode = TextWrappingModes.NoWrap;
@@ -233,8 +291,33 @@ namespace Project_D.Dungeon.UI
             }
         }
 
+        private void ScaleExistingHudElements(float scale)
+        {
+            ScaleTextElement(_floorText, scale, new Vector2(0f, -4f));
+            ScaleTextElement(_roomTypeText, scale, new Vector2(0f, -6f));
+            ScaleTextElement(_soulsText, scale, new Vector2(-6f, 0f));
+            ScaleTextElement(_waveProgressText, scale, new Vector2(0f, -3f));
+            ScaleTextElement(_remainingEnemiesText, scale, new Vector2(0f, -7f));
+
+            if (_wavePipsRoot != null)
+            {
+                _wavePipsRoot.anchoredPosition += new Vector2(0f, -3f);
+                _wavePipsRoot.sizeDelta = new Vector2(_wavePipsRoot.sizeDelta.x * scale, WAVE_PIP_SIZE);
+            }
+        }
+
+        private static void ScaleTextElement(TMP_Text tmp, float scale, Vector2 offsetDelta)
+        {
+            if (tmp == null) return;
+            tmp.fontSize *= scale;
+            var rt = tmp.rectTransform;
+            rt.sizeDelta *= scale;
+            rt.anchoredPosition += offsetDelta;
+        }
+
         private void HandleFloorChanged(int floor, RunNodeData nodeData)
         {
+            _lastFloor = floor;
             if (_floorText != null)
             {
                 _floorText.text = _showFloorPrefix ? $"Tầng: {floor}/13" : $"{floor}/13";
@@ -276,6 +359,7 @@ namespace Project_D.Dungeon.UI
 
         private void HandleSoulsChanged(int souls)
         {
+            _lastSouls = souls;
             bool hasIcon = _soulsIcon != null && _iconConfig != null && _iconConfig.SoulIcon != null;
             if (hasIcon)
             {
@@ -307,6 +391,10 @@ namespace Project_D.Dungeon.UI
 
         private void HandleWaveProgressChanged(int currentWave, int totalWaves, int remainingEnemies, int totalInWave)
         {
+            _lastWave = currentWave;
+            _lastTotalWaves = totalWaves;
+            _lastRemaining = remainingEnemies;
+            _lastTotalInWave = totalInWave;
             if (_waveInfoPanel != null && !_waveInfoPanel.activeSelf)
             {
                 _waveInfoPanel.SetActive(true);
@@ -331,6 +419,7 @@ namespace Project_D.Dungeon.UI
                 _remainingEnemiesText.text = totalInWave > 0
                     ? $"{remainingEnemies} / {totalInWave}"
                     : remainingEnemies.ToString();
+                _remainingEnemiesText.ForceMeshUpdate();
 
                 if (hasEnemyIcon)
                 {
@@ -393,21 +482,166 @@ namespace Project_D.Dungeon.UI
             }
         }
 
-        private void HandleRoomCleared()
+        private void StyleRoomClearedBanner()
         {
-            if (_waveInfoPanel != null) _waveInfoPanel.SetActive(false);
+            if (_roomClearedBanner == null) return;
 
-            if (_roomClearedBanner != null)
+            // Nếu _roomClearedBanner bản thân là TMP_Text (đã có Graphic), không được AddComponent<Image> lên cùng GameObject
+            if (_roomClearedBanner.GetComponent<TMP_Text>() != null && _roomClearedBanner.GetComponent<Image>() == null)
             {
+                Transform parent = _roomClearedBanner.transform.parent;
+                var wrapper = new GameObject("RoomClearedOakBanner", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+                wrapper.transform.SetParent(parent, false);
+                wrapper.transform.SetSiblingIndex(_roomClearedBanner.transform.GetSiblingIndex());
+
+                _roomClearedBanner.transform.SetParent(wrapper.transform, false);
                 _roomClearedBanner.SetActive(true);
-                CancelInvoke(nameof(HideClearedBanner));
-                Invoke(nameof(HideClearedBanner), _bannerDuration);
+                _roomClearedBanner = wrapper;
+            }
+
+            _roomClearedCg = _roomClearedBanner.GetComponent<CanvasGroup>();
+            if (_roomClearedCg == null) _roomClearedCg = _roomClearedBanner.AddComponent<CanvasGroup>();
+            _roomClearedCg.blocksRaycasts = false;
+            _roomClearedCg.interactable = false;
+
+            var rt = _roomClearedBanner.GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.anchorMin = new Vector2(0.5f, 1f);
+                rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -290f);
+                rt.sizeDelta = new Vector2(1040f, 170f);
+                rt.localScale = Vector3.one;
+            }
+
+            // Không dùng nền khung hay viền bao ngoài theo yêu cầu
+            var bg = _roomClearedBanner.GetComponent<Image>();
+            if (bg != null)
+            {
+                bg.enabled = false;
+                bg.raycastTarget = false;
+            }
+
+            var outline = _roomClearedBanner.GetComponent<Outline>();
+            if (outline != null)
+            {
+                outline.enabled = false;
+            }
+
+            TMP_FontAsset font = HudVisualStyleHelper.ResolvePreferredFont();
+            TMP_Text[] texts = _roomClearedBanner.GetComponentsInChildren<TMP_Text>(true);
+            if (texts != null && texts.Length > 0)
+            {
+                TMP_Text mainTmp = texts[0];
+                if (font != null) mainTmp.font = font;
+                mainTmp.text = "PHÒNG ĐÃ DỌN SẠCH";
+                mainTmp.fontSize = 110f;
+                mainTmp.enableAutoSizing = true;
+                mainTmp.fontSizeMin = 68f;
+                mainTmp.fontSizeMax = 110f;
+                mainTmp.fontStyle = FontStyles.Bold;
+                mainTmp.color = new Color(1f, 0.86f, 0.28f, 1f);
+                mainTmp.alignment = TextAlignmentOptions.Center;
+                mainTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                mainTmp.raycastTarget = false;
+                var trt = mainTmp.rectTransform;
+                trt.anchorMin = Vector2.zero;
+                trt.anchorMax = Vector2.one;
+                trt.offsetMin = new Vector2(12f, 0f);
+                trt.offsetMax = new Vector2(-12f, 0f);
+                HudVisualStyleHelper.ApplyFloatingTextStyle(mainTmp, 2.5f, 3.5f);
+
+                for (int i = 1; i < texts.Length; i++)
+                {
+                    if (texts[i] != null) texts[i].gameObject.SetActive(false);
+                }
+            }
+
+            Transform subTf = _roomClearedBanner.transform.Find("ClearedSubtitle");
+            if (subTf != null)
+            {
+                subTf.gameObject.SetActive(false);
             }
         }
 
-        private void HideClearedBanner()
+        private static TMP_FontAsset _fontSafe(TMP_FontAsset font) => font != null ? font : HudVisualStyleHelper.ResolvePreferredFont();
+
+        public void ShowRoomClearedBanner() => HandleRoomCleared();
+
+        private void HandleRoomCleared()
         {
-            if (_roomClearedBanner != null) _roomClearedBanner.SetActive(false);
+            if (_waveInfoPanel != null) _waveInfoPanel.SetActive(false);
+            if (_roomClearedBanner == null) return;
+
+            HudVisualStyleHelper.EnqueueBanner(this, StartRoomClearedBanner);
+        }
+
+        private void StartRoomClearedBanner()
+        {
+            if (_roomClearedBanner == null)
+            {
+                HudVisualStyleHelper.CompleteBanner(this);
+                return;
+            }
+
+            if (_roomClearedCoroutine != null)
+            {
+                StopCoroutine(_roomClearedCoroutine);
+            }
+            _roomClearedCoroutine = StartCoroutine(AnimateRoomClearedBanner());
+        }
+
+        private System.Collections.IEnumerator AnimateRoomClearedBanner()
+        {
+            _roomClearedBanner.SetActive(true);
+            Transform tr = _roomClearedBanner.transform;
+            if (_roomClearedCg == null)
+            {
+                _roomClearedCg = _roomClearedBanner.GetComponent<CanvasGroup>() ?? _roomClearedBanner.AddComponent<CanvasGroup>();
+                _roomClearedCg.blocksRaycasts = false;
+            }
+
+            const float fadeIn = 0.18f;
+            const float fadeOut = 0.35f;
+            float hold = Mathf.Max(0.8f, _bannerDuration);
+
+            // Fade in + pop nhẹ
+            float t = 0f;
+            while (t < fadeIn)
+            {
+                t += Time.unscaledDeltaTime;
+                float p = Mathf.Clamp01(t / fadeIn);
+                float ease = 1f - (1f - p) * (1f - p);
+                _roomClearedCg.alpha = ease;
+                float sc = Mathf.Lerp(0.92f, 1f, ease);
+                tr.localScale = new Vector3(sc, sc, 1f);
+                yield return null;
+            }
+            _roomClearedCg.alpha = 1f;
+            tr.localScale = Vector3.one;
+
+            // Giữ ổn định
+            float elapsed = 0f;
+            while (elapsed < hold)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            // Fade out mượt
+            t = 0f;
+            while (t < fadeOut)
+            {
+                t += Time.unscaledDeltaTime;
+                _roomClearedCg.alpha = 1f - Mathf.Clamp01(t / fadeOut);
+                yield return null;
+            }
+
+            _roomClearedCg.alpha = 0f;
+            _roomClearedBanner.SetActive(false);
+            _roomClearedCoroutine = null;
+            HudVisualStyleHelper.CompleteBanner(this);
         }
 
         private static string FormatRoomDisplayName(string rawName)

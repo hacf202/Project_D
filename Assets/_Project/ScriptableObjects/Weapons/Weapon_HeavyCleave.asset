@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 658e8778e5126494b83f6d9e2ad6e04a, type: 3}
+  m_Name: Weapon_HeavyCleave
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Combat.WeaponDataSO
+  _weaponName: Frost Cleave Greatsword
+  _icon: {fileID: 0}
+  _damage: 22
+  _knockbackForce: 0
+  _projectilePrefab: {fileID: 0}
+  _fireRate: 1
+  _range: 2.5
+  _projectilesPerShot: 1
+  _spreadAngle: 0
+  _sharedAttack: {fileID: 11400000, guid: 25e00f691f4d4c340ad3726f818d5e96, type: 2}
+  _attackVfxPrefab: {fileID: 0}
+  _attackVfxScale: 1

@@ -16,7 +16,7 @@ MonoBehaviour:
   _title: "Tri\u1EC7u H\u1ED3i Chi\u1EBFn Binh"
   _description: "Tri\u1EC7u h\u1ED3i 1 Chi\u1EBFn Binh Ki\u1EBFm G\u1ED7 (Tier 1)
     h\u1ED7 tr\u1EE3 chi\u1EBFn \u0111\u1EA5u."
-  _icon: {fileID: 0}
+  _icon: {fileID: 7511089455916203671, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
   _type: 6
   _value: 1
   _minionData: {fileID: 11400000, guid: a5a5469efa2062f4f84df63ad1fab5ff, type: 2}

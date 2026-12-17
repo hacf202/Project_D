@@ -15,6 +15,7 @@ MonoBehaviour:
   _upgradeId: 02
   _title: "B\xE3o \u0110\u1EA1n"
   _description: "+20% t\u1ED1c \u0111\u1ED9 x\u1EA3 \u0111\u1EA1n"
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 7998b482f6446fe4fb5156f8c6dbe89d, type: 3}
   _type: 1
   _value: 0.2
+  _minionData: {fileID: 0}

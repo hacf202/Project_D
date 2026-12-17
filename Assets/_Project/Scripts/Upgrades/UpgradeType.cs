@@ -13,6 +13,7 @@ namespace Project_D.Upgrades
         MinionDamage,         // Tăng sát thương toàn bộ lính đồng minh (+25%, +50%...)
         MinionAttackSpeed,    // Tăng tốc độ đánh cho lính đồng minh (+20%, +30%...)
         MinionMaxHealth,      // Tăng máu tối đa cho lính đồng minh (+30%, +50%...)
-        MinionRespawnSpeed    // Giảm thời gian đếm ngược hồi sinh lính (-25%, -40%...)
+        MinionRespawnSpeed,   // Giảm thời gian đếm ngược hồi sinh lính (-25%, -40%...)
+        GrantAbility          // Gắn nội tại PassiveAbilitySO dùng chung cho Người chơi hoặc Đồng minh
     }
 }

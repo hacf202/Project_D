@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using Project_D.Combat.Abilities;
 
 namespace Project_D.Player
 {
@@ -32,16 +33,21 @@ namespace Project_D.Player
         private bool _isInitialized;
         private bool _isInvulnerable;
         private Coroutine _iFrameCoroutine;
+        private WaitForSeconds _cachedFlashWait;
+        private float _cachedFlashInterval = -1f;
         private Color _originalColor = Color.white;
         private float _regenAccumulator = 0f;
+        private UnitAbilityController _abilityController;
 
         public static PlayerHealth Instance { get; private set; }
 
         public int CurrentHealth => _currentHealth;
+        public int CurrentMaxHealthSnapshot => _runtimeMaxHealth > 0 ? _runtimeMaxHealth : MaxHealth;
         // Single Source of Truth: MaxHealth luôn query từ PlayerStats nếu có
         public int MaxHealth => _playerStats != null ? _playerStats.MaxHealth : (PlayerStats.Instance != null ? PlayerStats.Instance.MaxHealth : _fallbackMaxHealth);
         public bool IsAlive => _currentHealth > 0;
         public bool IsInvulnerable => _isInvulnerable;
+        public bool GodMode { get; set; }
         public PlayerStats LinkedStats => _playerStats;
 
         private void Reset()
@@ -64,6 +70,11 @@ namespace Project_D.Player
             if (_spriteRenderer == null)
             {
                 _spriteRenderer = GetComponent<SpriteRenderer>();
+            }
+
+            if (_abilityController == null)
+            {
+                _abilityController = GetComponent<UnitAbilityController>();
             }
 
             // Đồng bộ giá trị dự phòng theo PlayerDataSO nếu có
@@ -169,14 +180,32 @@ namespace Project_D.Player
             _isInvulnerable = false;
         }
 
-        // Nhận sát thương từ quái hoặc bẫy
-        public void TakeDamage(int damage)
+        // Nhận sát thương từ quái hoặc bẫy (hỗ trợ Giáp ảo / Phản đòn / Hồi sinh từ UnitAbilityController)
+        public void TakeDamage(int damage, GameObject attacker = null, bool isReactiveDamage = false)
         {
-            if (!IsAlive || _isInvulnerable || damage <= 0) return;
+            if (!IsAlive || _isInvulnerable || GodMode || damage <= 0) return;
 
-            _currentHealth = Mathf.Max(0, _currentHealth - damage);
+            if (_abilityController == null) _abilityController = GetComponent<UnitAbilityController>();
+            int effectiveDamage = _abilityController != null
+                ? _abilityController.ProcessIncomingDamage(damage, attacker, isReactiveDamage)
+                : damage;
+
+            if (effectiveDamage <= 0)
+            {
+                return;
+            }
+
+            _currentHealth = Mathf.Max(0, _currentHealth - effectiveDamage);
             _runtimeMaxHealth = MaxHealth;
-            Debug.Log($"<color=magenta>[PLAYER HIT]</color> Player bị trừ {damage} máu! Còn: {_currentHealth}/{_runtimeMaxHealth}");
+            Debug.Log($"<color=magenta>[PLAYER HIT]</color> Player bị trừ {effectiveDamage} máu! Còn: {_currentHealth}/{_runtimeMaxHealth}");
+
+            if (_currentHealth <= 0 && _abilityController != null && _abilityController.TryInterceptDeath(ref _currentHealth))
+            {
+                OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
+                if (_iFrameCoroutine != null) StopCoroutine(_iFrameCoroutine);
+                _iFrameCoroutine = StartCoroutine(IFrameRoutine());
+                return;
+            }
 
             OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
 
@@ -220,6 +249,19 @@ namespace Project_D.Player
             Heal(MaxHealth);
         }
 
+        public void ReviveForSandbox()
+        {
+            StopAllCoroutines();
+            _iFrameCoroutine = null;
+            _isInvulnerable = false;
+            _runtimeMaxHealth = MaxHealth;
+            _currentHealth = _runtimeMaxHealth;
+            if (_spriteRenderer != null) _spriteRenderer.color = _originalColor;
+            if (TryGetComponent<PlayerController>(out var controller)) controller.enabled = true;
+            if (TryGetComponent<Core.UnitStateSpriteAnimator>(out var anim)) anim.ResetToIdle();
+            OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
+        }
+
         // Nhận thông báo khi máu tối đa tăng từ PlayerStats
         public void OnMaxHealthBonusAdded(int amount, bool healEquivalent = true)
         {
@@ -250,6 +292,14 @@ namespace Project_D.Player
                 _currentHealth = Mathf.Max(IsAlive ? 1 : 0, _runtimeMaxHealth);
             }
 
+            OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
+        }
+
+        public void ResetToFullHealth()
+        {
+            _runtimeMaxHealth = MaxHealth;
+            _currentHealth = _runtimeMaxHealth;
+            _isInitialized = true;
             OnHealthChanged?.Invoke(_currentHealth, _runtimeMaxHealth);
         }
 
@@ -292,7 +342,12 @@ namespace Project_D.Player
                     isRed = !isRed;
                 }
 
-                yield return new WaitForSeconds(_flashInterval);
+                if (_cachedFlashWait == null || !Mathf.Approximately(_cachedFlashInterval, _flashInterval))
+                {
+                    _cachedFlashInterval = _flashInterval;
+                    _cachedFlashWait = new WaitForSeconds(_flashInterval);
+                }
+                yield return _cachedFlashWait;
                 elapsed += _flashInterval;
             }
 
@@ -309,7 +364,16 @@ namespace Project_D.Player
         private void Die()
         {
             Debug.Log("<color=red><b>[GAME OVER]</b></color> Player đã ngã xuống!");
+            if (_abilityController != null)
+            {
+                _abilityController.NotifyOwnerDied(transform.position);
+            }
             OnPlayerDied?.Invoke();
+
+            if (TryGetComponent<Core.UnitStateSpriteAnimator>(out var stateAnim))
+            {
+                stateAnim.PlayDie();
+            }
 
             // Vô hiệu hóa điều khiển để nhân vật dừng lại
             if (TryGetComponent<PlayerController>(out var controller))

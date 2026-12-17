@@ -336,8 +336,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: <b>2/2</b>
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 86d330c9981308440b60f7609d19a63a, type: 2}
-  m_sharedMaterial: {fileID: -3724935786726831526, guid: 86d330c9981308440b60f7609d19a63a, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 70aa94f53581bc043924a73537115832, type: 2}
+  m_sharedMaterial: {fileID: 5100062628568220515, guid: 70aa94f53581bc043924a73537115832, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -808,7 +808,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -9054673046001189031, guid: eb99589025216ad47a5cfdecc8bfae6c, type: 3}
+  m_Sprite: {fileID: 7511089455916203671, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1

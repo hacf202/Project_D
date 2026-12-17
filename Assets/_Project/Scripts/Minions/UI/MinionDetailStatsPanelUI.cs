@@ -1,15 +1,24 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using Project_D.Core;
+using Project_D.Enemies.Attacks;
+using Project_D.UI;
 
 namespace Project_D.Minions.UI
 {
     public class MinionDetailStatsPanelUI : MonoBehaviour
     {
         public static MinionDetailStatsPanelUI Instance { get; private set; }
+
+        private const int CURRENT_LAYOUT_VERSION = 2;
+        private static readonly StringBuilder _sharedSb = new StringBuilder(128);
+
+        [Header("Layout Version")]
+        [SerializeField, HideInInspector] private int _layoutVersion = 0;
 
         [Header("Panel Structure References")]
         [SerializeField] private GameObject _panelRoot;
@@ -20,10 +29,13 @@ namespace Project_D.Minions.UI
 
         [Header("Header Elements")]
         [SerializeField] private Image _tierHeaderBar;
+        [SerializeField] private Image _avatarBorderImage;
         [SerializeField] private Image _iconImage;
         [SerializeField] private TMP_Text _iconInitialFallback;
         [SerializeField] private TMP_Text _minionNameText;
+        [SerializeField] private Image _tierBadgeBg;
         [SerializeField] private TMP_Text _tierTagText;
+        [SerializeField] private Image _classBadgeBg;
         [SerializeField] private TMP_Text _classTagText;
         [SerializeField] private TMP_Text _rosterSummaryText;
 
@@ -35,13 +47,22 @@ namespace Project_D.Minions.UI
         [SerializeField] private TMP_Text _stateBadgeText;
         [SerializeField] private Image _stateBadgeBg;
 
-        [Header("Combat Stats Elements")]
-        [SerializeField] private TMP_Text _damageValueText;
+        [Header("Core KPI Cards")]
+        [SerializeField] private TMP_Text _kpiMaxHpText;
+        [SerializeField] private TMP_Text _kpiMaxHpSubText;
+        [SerializeField] private TMP_Text _kpiDamageText;
+        [SerializeField] private TMP_Text _kpiDamageSubText;
+        [SerializeField] private TMP_Text _kpiDpsText;
+        [SerializeField] private TMP_Text _kpiDpsSubText;
+        [SerializeField] private TMP_Text _kpiRangeText;
+        [SerializeField] private TMP_Text _kpiRangeSubText;
+
+        [Header("Detailed Combat Stats")]
         [SerializeField] private TMP_Text _attackSpeedValueText;
-        [SerializeField] private TMP_Text _attackRangeValueText;
-        [SerializeField] private TMP_Text _moveSpeedValueText;
         [SerializeField] private TMP_Text _attackMethodValueText;
-        [SerializeField] private TMP_Text _knockbackValueText;
+        [SerializeField] private TMP_Text _effectsValueText;
+        [SerializeField] private TMP_Text _aggroValueText;
+        [SerializeField] private TMP_Text _moveSpeedValueText;
         [SerializeField] private TMP_Text _respawnValueText;
 
         [Header("Description & Lore")]
@@ -51,13 +72,15 @@ namespace Project_D.Minions.UI
         [SerializeField] private bool _pauseTimeWhenOpen = true;
 
         private MinionDataSO _currentData;
-        private List<MinionController> _currentMinionInstances = new List<MinionController>();
+        private readonly List<MinionController> _currentMinionInstances = new List<MinionController>();
         private int _selectedInstanceIndex = 0;
         private bool _isOpen = false;
         private float _lastUpdateTimer = 0f;
 
-        // Cache trạng thái để tối ưu hóa Zero GC
+        // Cache trạng thái để tránh cập nhật thừa mỗi frame
         private int _lastCachedHp = -1;
+        private int _lastCachedMaxHp = -1;
+        private int _lastCachedAttackers = -1;
         private MinionState _lastCachedState = (MinionState)(-1);
         private float _lastCachedRespawn = -1f;
 
@@ -73,7 +96,7 @@ namespace Project_D.Minions.UI
             }
             Instance = this;
 
-            AutoFindReferences();
+            EnsureModernLayout();
             SetupButtonListeners();
             HidePanel();
         }
@@ -107,142 +130,120 @@ namespace Project_D.Minions.UI
             }
         }
 
+        private void EnsureModernLayout()
+        {
+            if (_layoutVersion < CURRENT_LAYOUT_VERSION || !HasModernHierarchy())
+            {
+                RebuildModalHierarchy(this);
+            }
+            else
+            {
+                AutoFindReferences();
+            }
+        }
+
+        private bool HasModernHierarchy()
+        {
+            return transform.Find("ModalWindow/KpiStrip") != null &&
+                   transform.Find("ModalWindow/RuntimeStatus/CurrentInstanceTitle") != null;
+        }
+
         public void AutoFindReferences()
         {
             if (_panelRoot == null) _panelRoot = gameObject;
-            if (_canvasGroup == null)
-            {
-                _canvasGroup = _panelRoot.GetComponent<CanvasGroup>();
-            }
+            if (_canvasGroup == null) _canvasGroup = _panelRoot.GetComponent<CanvasGroup>();
 
-            if (_backdropButton == null)
-            {
-                var backdrop = transform.Find("Backdrop");
-                if (backdrop != null) _backdropButton = backdrop.GetComponent<Button>();
-            }
+            AssignIfNull(ref _backdropButton, "Backdrop");
+            AssignIfNull(ref _closeButton, "ModalWindow/CloseButton");
+            AssignIfNull(ref _closeButton, "ModalWindow/Header/CloseButton");
+            AssignIfNull(ref _bottomCloseButton, "ModalWindow/BottomCloseButton");
 
-            if (_closeButton == null)
-            {
-                var closeObj = transform.Find("ModalWindow/Header/CloseButton");
-                if (closeObj == null) closeObj = transform.Find("ModalWindow/CloseButton");
-                if (closeObj != null) _closeButton = closeObj.GetComponent<Button>();
-            }
-
-            if (_bottomCloseButton == null)
-            {
-                var bCloseObj = transform.Find("ModalWindow/BottomCloseButton");
-                if (bCloseObj != null) _bottomCloseButton = bCloseObj.GetComponent<Button>();
-            }
-
-            if (_tierHeaderBar == null)
-            {
-                var tb = transform.Find("ModalWindow/TierHeaderBar");
-                if (tb != null) _tierHeaderBar = tb.GetComponent<Image>();
-            }
-
-            if (_iconImage == null)
-            {
-                var iconObj = transform.Find("ModalWindow/Header/AvatarContainer/Icon");
-                if (iconObj != null) _iconImage = iconObj.GetComponent<Image>();
-            }
-
+            AssignIfNull(ref _tierHeaderBar, "ModalWindow/TierHeaderBar");
+            AssignIfNull(ref _avatarBorderImage, "ModalWindow/Header/AvatarContainer");
+            AssignIfNull(ref _iconImage, "ModalWindow/Header/AvatarContainer/InnerBg/Icon");
+            AssignIfNull(ref _iconImage, "ModalWindow/Header/AvatarContainer/Icon");
             if (_iconInitialFallback == null && _iconImage != null)
             {
                 _iconInitialFallback = _iconImage.GetComponentInChildren<TMP_Text>(true);
             }
 
-            if (_minionNameText == null)
-            {
-                var nameObj = transform.Find("ModalWindow/Header/TitleContainer/MinionName");
-                if (nameObj != null) _minionNameText = nameObj.GetComponent<TMP_Text>();
-            }
-
-            if (_tierTagText == null)
-            {
-                var tierObj = transform.Find("ModalWindow/Header/TitleContainer/TagsContainer/TierTag");
-                if (tierObj != null) _tierTagText = tierObj.GetComponent<TMP_Text>();
-            }
-
-            if (_classTagText == null)
-            {
-                var classObj = transform.Find("ModalWindow/Header/TitleContainer/TagsContainer/ClassTag");
-                if (classObj != null) _classTagText = classObj.GetComponent<TMP_Text>();
-            }
-
-            if (_rosterSummaryText == null)
-            {
-                var rosterObj = transform.Find("ModalWindow/Header/TitleContainer/RosterSummaryText");
-                if (rosterObj != null) _rosterSummaryText = rosterObj.GetComponent<TMP_Text>();
-            }
+            AssignIfNull(ref _minionNameText, "ModalWindow/Header/TitleContainer/MinionName");
+            AssignIfNull(ref _tierBadgeBg, "ModalWindow/Header/TitleContainer/TagsContainer/TierBadge");
+            AssignIfNull(ref _tierTagText, "ModalWindow/Header/TitleContainer/TagsContainer/TierBadge/TierTag");
+            AssignIfNull(ref _classBadgeBg, "ModalWindow/Header/TitleContainer/TagsContainer/ClassBadge");
+            AssignIfNull(ref _classTagText, "ModalWindow/Header/TitleContainer/TagsContainer/ClassBadge/ClassTag");
+            AssignIfNull(ref _rosterSummaryText, "ModalWindow/Header/TitleContainer/RosterSummaryText");
 
             if (_instanceTabsContainer == null)
             {
                 var tabsObj = transform.Find("ModalWindow/RuntimeStatus/InstanceTabsContainer");
                 if (tabsObj != null) _instanceTabsContainer = tabsObj.gameObject;
             }
+            AssignIfNull(ref _currentInstanceTitleText, "ModalWindow/RuntimeStatus/CurrentInstanceTitle");
+            AssignIfNull(ref _hpBarFill, "ModalWindow/RuntimeStatus/HPContainer/HPBar/Fill");
+            AssignIfNull(ref _hpText, "ModalWindow/RuntimeStatus/HPContainer/HPText");
+            AssignIfNull(ref _stateBadgeText, "ModalWindow/RuntimeStatus/Badge/StateText");
+            AssignIfNull(ref _stateBadgeBg, "ModalWindow/RuntimeStatus/Badge");
 
-            if (_hpBarFill == null)
-            {
-                var hpFill = transform.Find("ModalWindow/RuntimeStatus/HPContainer/HPBar/Fill");
-                if (hpFill != null) _hpBarFill = hpFill.GetComponent<Image>();
-            }
+            AssignIfNull(ref _kpiMaxHpText, "ModalWindow/KpiStrip/KpiMaxHp/Value");
+            AssignIfNull(ref _kpiMaxHpSubText, "ModalWindow/KpiStrip/KpiMaxHp/Sub");
+            AssignIfNull(ref _kpiDamageText, "ModalWindow/KpiStrip/KpiDamage/Value");
+            AssignIfNull(ref _kpiDamageSubText, "ModalWindow/KpiStrip/KpiDamage/Sub");
+            AssignIfNull(ref _kpiDpsText, "ModalWindow/KpiStrip/KpiDps/Value");
+            AssignIfNull(ref _kpiDpsSubText, "ModalWindow/KpiStrip/KpiDps/Sub");
+            AssignIfNull(ref _kpiRangeText, "ModalWindow/KpiStrip/KpiRange/Value");
+            AssignIfNull(ref _kpiRangeSubText, "ModalWindow/KpiStrip/KpiRange/Sub");
 
-            if (_hpText == null)
-            {
-                var hpTxt = transform.Find("ModalWindow/RuntimeStatus/HPContainer/HPText");
-                if (hpTxt != null) _hpText = hpTxt.GetComponent<TMP_Text>();
-            }
+            AssignIfNull(ref _attackSpeedValueText, "ModalWindow/StatsGrid/Row_AttackSpeed/Value");
+            AssignIfNull(ref _attackMethodValueText, "ModalWindow/StatsGrid/Row_AttackMethod/Value");
+            AssignIfNull(ref _effectsValueText, "ModalWindow/StatsGrid/Row_Effects/Value");
+            AssignIfNull(ref _aggroValueText, "ModalWindow/StatsGrid/Row_Aggro/Value");
+            AssignIfNull(ref _moveSpeedValueText, "ModalWindow/StatsGrid/Row_MoveSpeed/Value");
+            AssignIfNull(ref _respawnValueText, "ModalWindow/StatsGrid/Row_Respawn/Value");
 
-            if (_stateBadgeText == null)
-            {
-                var stateTxt = transform.Find("ModalWindow/RuntimeStatus/Badge/StateText");
-                if (stateTxt != null) _stateBadgeText = stateTxt.GetComponent<TMP_Text>();
-            }
+            AssignIfNull(ref _descriptionText, "ModalWindow/DescriptionBox/DescriptionText");
+        }
 
-            if (_stateBadgeBg == null)
+        private void AssignIfNull<T>(ref T field, string path) where T : Component
+        {
+            if (field == null)
             {
-                var stateBg = transform.Find("ModalWindow/RuntimeStatus/Badge");
-                if (stateBg != null) _stateBadgeBg = stateBg.GetComponent<Image>();
+                field = FindComponent<T>(path);
             }
+        }
 
-            if (_descriptionText == null)
-            {
-                var descObj = transform.Find("ModalWindow/DescriptionBox/DescriptionText");
-                if (descObj != null) _descriptionText = descObj.GetComponent<TMP_Text>();
-            }
+        private T FindComponent<T>(string path) where T : Component
+        {
+            var t = transform.Find(path);
+            return t != null ? t.GetComponent<T>() : null;
         }
 
         private void SetupButtonListeners()
         {
-            if (_closeButton != null)
-            {
-                _closeButton.onClick.RemoveListener(Close);
-                _closeButton.onClick.AddListener(Close);
-            }
+            BindCloseButton(_closeButton);
+            BindCloseButton(_bottomCloseButton);
+            BindCloseButton(_backdropButton);
+        }
 
-            if (_bottomCloseButton != null)
-            {
-                _bottomCloseButton.onClick.RemoveListener(Close);
-                _bottomCloseButton.onClick.AddListener(Close);
-            }
-
-            if (_backdropButton != null)
-            {
-                _backdropButton.onClick.RemoveListener(Close);
-                _backdropButton.onClick.AddListener(Close);
-            }
+        private void BindCloseButton(Button btn)
+        {
+            if (btn == null) return;
+            btn.onClick.RemoveListener(Close);
+            btn.onClick.AddListener(Close);
         }
 
         public void Open(MinionDataSO data, int targetIndex = 0)
         {
             if (data == null) return;
 
-            AutoFindReferences();
+            EnsureModernLayout();
             SetupButtonListeners();
 
             _currentData = data;
             _selectedInstanceIndex = targetIndex;
             _lastCachedHp = -1;
+            _lastCachedMaxHp = -1;
+            _lastCachedAttackers = -1;
             _lastCachedState = (MinionState)(-1);
             _lastCachedRespawn = -1f;
 
@@ -274,28 +275,13 @@ namespace Project_D.Minions.UI
         private void ShowPanel()
         {
             _isOpen = true;
-            if (_panelRoot != null && !_panelRoot.activeSelf)
-            {
-                _panelRoot.SetActive(true);
-            }
-
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 1f;
-                _canvasGroup.interactable = true;
-                _canvasGroup.blocksRaycasts = true;
-            }
+            SubCanvasPanelUtility.SetVisible(_panelRoot != null ? _panelRoot : gameObject, true, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
 
         private void HidePanel()
         {
             _isOpen = false;
-            if (_canvasGroup != null)
-            {
-                _canvasGroup.alpha = 0f;
-                _canvasGroup.interactable = false;
-                _canvasGroup.blocksRaycasts = false;
-            }
+            SubCanvasPanelUtility.SetVisible(_panelRoot != null ? _panelRoot : gameObject, false, UILayerOrder.NORMAL_PANEL, _canvasGroup);
         }
 
         private void Update()
@@ -329,20 +315,20 @@ namespace Project_D.Minions.UI
         }
 
         // =========================================================================
-        // NẠP THÔNG TIN CỐ ĐỊNH & THÔNG SỐ CƠ BẢN
+        // NẠP THÔNG TIN CỐ ĐỊNH, KPI & CHỈ SỐ CHI TIẾT
         // =========================================================================
 
         private void PopulateStaticData()
         {
             if (_currentData == null) return;
 
-            // 1. Tier Bar
-            if (_tierHeaderBar != null)
-            {
-                _tierHeaderBar.color = GetTierColor(_currentData.Tier);
-            }
+            Color tierColor = GetTierColor(_currentData.Tier);
+            Color classColor = GetClassColor(_currentData.Class);
 
-            // 2. Icon & Avatar
+            if (_tierHeaderBar != null) _tierHeaderBar.color = tierColor;
+            if (_avatarBorderImage != null) _avatarBorderImage.color = new Color(tierColor.r, tierColor.g, tierColor.b, 0.85f);
+
+            // Avatar Icon
             if (_iconImage != null)
             {
                 Sprite targetSprite = ResolveSprite(_currentData);
@@ -356,7 +342,7 @@ namespace Project_D.Minions.UI
                 else
                 {
                     _iconImage.sprite = null;
-                    _iconImage.color = GetClassColor(_currentData.Class);
+                    _iconImage.color = classColor;
                     if (_iconInitialFallback != null)
                     {
                         _iconInitialFallback.gameObject.SetActive(true);
@@ -365,59 +351,90 @@ namespace Project_D.Minions.UI
                 }
             }
 
-            // 3. Name & Badges
-            if (_minionNameText != null)
-            {
-                _minionNameText.text = $"<b>{_currentData.MinionName}</b>";
-            }
+            // Tên & Badge Tier / Class
+            if (_minionNameText != null) _minionNameText.text = _currentData.MinionName;
 
+            if (_tierBadgeBg != null) _tierBadgeBg.color = new Color(tierColor.r * 0.24f, tierColor.g * 0.24f, tierColor.b * 0.24f, 0.95f);
             if (_tierTagText != null)
             {
-                _tierTagText.text = $"<color=#{ColorUtility.ToHtmlStringRGB(GetTierColor(_currentData.Tier))}><b>{GetTierDisplayName(_currentData.Tier)}</b></color>";
+                _tierTagText.color = tierColor;
+                _tierTagText.text = GetTierDisplayName(_currentData.Tier);
             }
 
+            if (_classBadgeBg != null) _classBadgeBg.color = new Color(classColor.r * 0.22f, classColor.g * 0.22f, classColor.b * 0.22f, 0.95f);
             if (_classTagText != null)
             {
-                _classTagText.text = $"<color=#{ColorUtility.ToHtmlStringRGB(GetClassColor(_currentData.Class))}><b>{GetClassDisplayName(_currentData.Class)}</b></color>";
+                _classTagText.color = classColor;
+                _classTagText.text = GetClassDisplayName(_currentData.Class);
             }
 
-            // 4. Combat Stats (Hiển thị chỉ số thực tế sau khi tính Team Buffs)
-            int effectiveDmg = _currentData.AttackDamage;
-            float effectiveAtkSpd = _currentData.AttackSpeed;
-            float effectiveRespawn = _currentData.RespawnDuration;
+            // Tính toán chỉ số thực tế sau buff từ MinionManager
+            float hpBonusPct = MinionManager.Instance != null ? MinionManager.Instance.MinionMaxHealthBonusPercent : 0f;
+            float dmgMult = MinionManager.Instance != null ? MinionManager.Instance.MinionDamageMultiplier : 1f;
+            float atkSpdMult = MinionManager.Instance != null ? MinionManager.Instance.MinionAttackSpeedMultiplier : 1f;
+            float respawnMult = MinionManager.Instance != null ? MinionManager.Instance.MinionRespawnTimeMultiplier : 1f;
 
-            if (MinionManager.Instance != null)
+            int effectiveMaxHp = Mathf.Max(1, Mathf.RoundToInt(_currentData.MaxHealth * (1f + hpBonusPct)));
+            int baseScaledDmg = Mathf.Max(1, Mathf.RoundToInt(_currentData.AttackDamage * dmgMult));
+            var shared = _currentData.SharedAttack;
+            int effectiveDmg = shared != null
+                ? shared.ResolveDamage(new AttackCasterContext { CasterFaction = CombatFaction.PlayerAlly, BaseDamage = baseScaledDmg })
+                : baseScaledDmg;
+            float effectiveAtkSpd = Mathf.Max(0.1f, _currentData.AttackSpeed * atkSpdMult);
+            float effectiveRespawn = Mathf.Max(1.0f, _currentData.RespawnDuration * respawnMult);
+
+            float effectiveDps;
+            if (shared != null)
             {
-                effectiveDmg = Mathf.Max(1, Mathf.RoundToInt(_currentData.AttackDamage * MinionManager.Instance.MinionDamageMultiplier));
-                effectiveAtkSpd = Mathf.Max(0.1f, _currentData.AttackSpeed * MinionManager.Instance.MinionAttackSpeedMultiplier);
-                effectiveRespawn = Mathf.Max(1.0f, _currentData.RespawnDuration * MinionManager.Instance.MinionRespawnTimeMultiplier);
+                float cycle = Mathf.Max(0.2f, (shared.WindupDuration + shared.Cooldown) / Mathf.Max(0.25f, effectiveAtkSpd));
+                effectiveDps = effectiveDmg / cycle;
             }
-
-            if (_damageValueText != null)
+            else
             {
-                string bonus = (MinionManager.Instance != null && MinionManager.Instance.MinionDamageMultiplier > 1f)
-                    ? $" <color=#00FF88>(+{Mathf.RoundToInt((MinionManager.Instance.MinionDamageMultiplier - 1f) * 100)}%)</color>"
-                    : "";
-                _damageValueText.text = $"<b>{effectiveDmg}</b>{bonus} <size=80%><color=#A0AAB8>sát thương</color></size>";
+                effectiveDps = effectiveDmg * effectiveAtkSpd;
             }
 
+            float effectiveRange = shared != null ? Mathf.Max(_currentData.AttackRange, shared.TriggerRange) : _currentData.AttackRange;
+
+            // KPI Strip (4 ô chỉ số chính)
+            if (_kpiMaxHpText != null) _kpiMaxHpText.text = effectiveMaxHp.ToString();
+            if (_kpiMaxHpSubText != null)
+            {
+                _kpiMaxHpSubText.text = hpBonusPct > 0.001f
+                    ? $"<color=#4ADE80>+{Mathf.RoundToInt(hpBonusPct * 100)}% buff</color>"
+                    : $"Gốc {_currentData.MaxHealth}";
+            }
+
+            if (_kpiDamageText != null) _kpiDamageText.text = effectiveDmg.ToString();
+            if (_kpiDamageSubText != null)
+            {
+                _kpiDamageSubText.text = dmgMult > 1.001f
+                    ? $"<color=#4ADE80>+{Mathf.RoundToInt((dmgMult - 1f) * 100)}% buff</color>"
+                    : (shared != null ? "Theo chiêu" : $"Gốc {_currentData.AttackDamage}");
+            }
+
+            if (_kpiDpsText != null) _kpiDpsText.text = effectiveDps >= 100f ? $"{effectiveDps:0}" : $"{effectiveDps:0.#}";
+            if (_kpiDpsSubText != null)
+            {
+                _kpiDpsSubText.text = atkSpdMult > 1.001f
+                    ? $"<color=#4ADE80>+{Mathf.RoundToInt((atkSpdMult - 1f) * 100)}% tốc</color>"
+                    : "Sát thương/s";
+            }
+
+            if (_kpiRangeText != null) _kpiRangeText.text = $"{effectiveRange:0.#}m";
+            if (_kpiRangeSubText != null)
+            {
+                _kpiRangeSubText.text = $"Quét {_currentData.AggroRange:0.#}m";
+            }
+
+            // Bảng chi tiết 6 dòng
             if (_attackSpeedValueText != null)
             {
                 float interval = effectiveAtkSpd > 0f ? (1f / effectiveAtkSpd) : 0f;
-                string bonus = (MinionManager.Instance != null && MinionManager.Instance.MinionAttackSpeedMultiplier > 1f)
-                    ? $" <color=#00FF88>(+{Mathf.RoundToInt((MinionManager.Instance.MinionAttackSpeedMultiplier - 1f) * 100)}%)</color>"
+                string bonus = atkSpdMult > 1.001f
+                    ? $" <color=#4ADE80>(+{Mathf.RoundToInt((atkSpdMult - 1f) * 100)}%)</color>"
                     : "";
-                _attackSpeedValueText.text = $"<b>{effectiveAtkSpd:0.#}</b>{bonus} <size=80%><color=#A0AAB8>đòn/s ({interval:0.##}s/đòn)</color></size>";
-            }
-
-            if (_attackRangeValueText != null)
-            {
-                _attackRangeValueText.text = $"<b>{_currentData.AttackRange:0.0}m</b> <size=80%><color=#A0AAB8>tầm đánh</color></size>";
-            }
-
-            if (_moveSpeedValueText != null)
-            {
-                _moveSpeedValueText.text = $"<b>{_currentData.MoveSpeed:0.0}</b> <size=80%><color=#A0AAB8>m/s</color></size>";
+                _attackSpeedValueText.text = $"<b>{effectiveAtkSpd:0.##}</b> đòn/s{bonus} <color=#94A3B8>({interval:0.##}s)</color>";
             }
 
             if (_attackMethodValueText != null)
@@ -425,30 +442,55 @@ namespace Project_D.Minions.UI
                 _attackMethodValueText.text = GetAttackMethodDescription(_currentData);
             }
 
-            if (_knockbackValueText != null)
+            if (_effectsValueText != null)
             {
-                _knockbackValueText.text = $"<b>{_currentData.KnockbackForce:0.#}</b> <size=80%><color=#A0AAB8>lực đẩy lùi</color></size>";
+                _effectsValueText.text = BuildEffectsSummary(_currentData);
+            }
+
+            if (_aggroValueText != null)
+            {
+                int maxAggro = GetMaxAggroForClass(_currentData.Class);
+                _aggroValueText.text = $"<b>{maxAggro}</b> quái cùng lúc";
+            }
+
+            if (_moveSpeedValueText != null)
+            {
+                _moveSpeedValueText.text = $"<b>{_currentData.MoveSpeed:0.#}</b> m/s";
             }
 
             if (_respawnValueText != null)
             {
-                string buffText = (MinionManager.Instance != null && MinionManager.Instance.MinionRespawnTimeMultiplier < 1f)
-                    ? $" <color=#00FF88>(-{Mathf.RoundToInt((1f - MinionManager.Instance.MinionRespawnTimeMultiplier) * 100)}%)</color>"
+                string buffText = respawnMult < 0.999f
+                    ? $" <color=#4ADE80>(-{Mathf.RoundToInt((1f - respawnMult) * 100)}%)</color>"
                     : "";
-                _respawnValueText.text = $"<b>{effectiveRespawn:0.#}s</b>{buffText} <size=80%><color=#A0AAB8>khi tử trận</color></size>";
+                _respawnValueText.text = $"<b>{effectiveRespawn:0.#}s</b>{buffText}";
             }
 
-            // 5. Description
             if (_descriptionText != null)
             {
-                _descriptionText.text = !string.IsNullOrEmpty(_currentData.Description)
+                string baseDesc = !string.IsNullOrEmpty(_currentData.Description)
                     ? _currentData.Description
                     : "Lính đồng minh sát cánh chiến đấu và bảo vệ người chơi.";
+
+                var abilities = _currentData.PassiveAbilities;
+                if (abilities != null && abilities.Length > 0)
+                {
+                    var abNames = new System.Collections.Generic.List<string>(abilities.Length);
+                    for (int i = 0; i < abilities.Length; i++)
+                    {
+                        if (abilities[i] != null) abNames.Add(abilities[i].DisplayName);
+                    }
+                    if (abNames.Count > 0)
+                    {
+                        baseDesc += $"\n<color=#9BE7FF><b>Nội tại T{(int)_currentData.Tier} ({abNames.Count}):</b></color> {string.Join(" • ", abNames)}";
+                    }
+                }
+                _descriptionText.text = baseDesc;
             }
         }
 
         // =========================================================================
-        // CẬP NHẬT TRẠNG THÁI HIỆN TẠI (RUNTIME LIVE STATS)
+        // CẬP NHẬT TRẠNG THÁI CÁ THỂ ĐANG CHỌN (RUNTIME LIVE STATS)
         // =========================================================================
 
         private void UpdateRuntimeInstanceStatus(bool forceRefresh)
@@ -467,17 +509,21 @@ namespace Project_D.Minions.UI
 
             if (_rosterSummaryText != null)
             {
-                string countColorHex = alive > 0 ? "#00FF66" : "#FF5555";
-                _rosterSummaryText.text = $"Đang có: <color={countColorHex}><b>{alive}/{total}</b></color> con trên sân";
+                string countColorHex = alive > 0 ? "#4ADE80" : "#F87171";
+                _rosterSummaryText.text = $"Trên sân: <color={countColorHex}><b>{alive}/{total}</b></color> đơn vị";
             }
 
             if (total == 0)
             {
-                if (_currentInstanceTitleText != null) _currentInstanceTitleText.text = "Không có cá thể lính nào trên sân";
-                if (_hpBarFill != null) _hpBarFill.fillAmount = 0f;
-                if (_hpText != null) _hpText.text = $"Sinh Lực: 0 / {_currentData.MaxHealth}";
+                if (_currentInstanceTitleText != null) _currentInstanceTitleText.text = "Chưa có cá thể nào trên sân";
+                if (_hpBarFill != null)
+                {
+                    _hpBarFill.fillAmount = 0f;
+                    _hpBarFill.color = new Color(0.45f, 0.45f, 0.5f);
+                }
+                if (_hpText != null) _hpText.text = $"Sinh lực: 0 / {_currentData.MaxHealth}";
                 if (_stateBadgeText != null) _stateBadgeText.text = "CHƯA TRIỆU HỒI";
-                if (_stateBadgeBg != null) _stateBadgeBg.color = new Color(0.2f, 0.2f, 0.25f, 0.9f);
+                if (_stateBadgeBg != null) _stateBadgeBg.color = new Color(0.22f, 0.25f, 0.30f, 0.95f);
                 return;
             }
 
@@ -491,58 +537,66 @@ namespace Project_D.Minions.UI
 
             int curHp = currentMinion.CurrentHealth;
             int maxHp = currentMinion.MaxHealth;
+            int attackers = currentMinion.CurrentAttackerCount;
+            int maxAggro = currentMinion.MaxAggroCapacity;
             MinionState state = currentMinion.State;
             float remainingRespawn = (MinionManager.Instance != null && !currentMinion.IsAlive)
                 ? MinionManager.Instance.GetRemainingRespawnTime(currentMinion)
                 : 0f;
 
-            bool changed = forceRefresh || (curHp != _lastCachedHp) || (state != _lastCachedState) || (Mathf.Abs(remainingRespawn - _lastCachedRespawn) > 0.2f);
+            bool changed = forceRefresh
+                || curHp != _lastCachedHp
+                || maxHp != _lastCachedMaxHp
+                || attackers != _lastCachedAttackers
+                || state != _lastCachedState
+                || Mathf.Abs(remainingRespawn - _lastCachedRespawn) > 0.2f;
             if (!changed) return;
 
             _lastCachedHp = curHp;
+            _lastCachedMaxHp = maxHp;
+            _lastCachedAttackers = attackers;
             _lastCachedState = state;
             _lastCachedRespawn = remainingRespawn;
 
-            // 1. Tiêu đề cá thể
             if (_currentInstanceTitleText != null)
             {
-                _currentInstanceTitleText.text = $"Cá Thể #{_selectedInstanceIndex + 1} / {total}";
+                _currentInstanceTitleText.text = currentMinion.IsAlive
+                    ? $"Cá thể #{_selectedInstanceIndex + 1}/{total} - Đang chặn {attackers}/{maxAggro} quái"
+                    : $"Cá thể #{_selectedInstanceIndex + 1}/{total} - Đang chờ hồi sinh";
             }
 
-            // 2. Máu hiện tại
             float hpPercent = maxHp > 0 ? Mathf.Clamp01((float)curHp / maxHp) : 0f;
             if (_hpBarFill != null)
             {
                 _hpBarFill.fillAmount = hpPercent;
                 _hpBarFill.color = hpPercent > 0.5f
-                    ? Color.Lerp(new Color(1f, 0.8f, 0.2f), new Color(0.2f, 0.9f, 0.3f), (hpPercent - 0.5f) * 2f)
-                    : Color.Lerp(new Color(0.9f, 0.25f, 0.25f), new Color(1f, 0.8f, 0.2f), hpPercent * 2f);
+                    ? Color.Lerp(new Color(0.95f, 0.78f, 0.22f), new Color(0.22f, 0.85f, 0.45f), (hpPercent - 0.5f) * 2f)
+                    : Color.Lerp(new Color(0.90f, 0.25f, 0.28f), new Color(0.95f, 0.78f, 0.22f), hpPercent * 2f);
             }
 
             if (_hpText != null)
             {
-                _hpText.text = $"<b>{Mathf.Max(0, curHp)}</b> / {maxHp} HP <size=80%><color=#B0BEC5>({Mathf.RoundToInt(hpPercent * 100)}%)</color></size>";
+                _hpText.text = $"<b>{Mathf.Max(0, curHp)}</b> / {maxHp} HP <color=#94A3B8>({Mathf.RoundToInt(hpPercent * 100)}%)</color>";
             }
 
-            // 3. Trạng thái hành vi (Dùng text thuần không chứa emoji Unicode để font hiển thị chuẩn)
             if (_stateBadgeText != null && _stateBadgeBg != null)
             {
                 if (!currentMinion.IsAlive)
                 {
                     _stateBadgeText.text = remainingRespawn > 0f
                         ? $"HỒI SINH ({remainingRespawn:0.0}s)"
-                        : "ĐÃ TỬ TRẬN";
-                    _stateBadgeBg.color = new Color(0.6f, 0.15f, 0.15f, 0.95f);
+                        : "TỬ TRẬN";
+                    _stateBadgeBg.color = new Color(0.65f, 0.18f, 0.20f, 0.95f);
                 }
                 else if (state == MinionState.Combat)
                 {
                     _stateBadgeText.text = "CHIẾN ĐẤU";
-                    _stateBadgeBg.color = new Color(0.85f, 0.45f, 0.15f, 0.95f);
+                    _stateBadgeBg.color = new Color(0.85f, 0.46f, 0.14f, 0.95f);
                 }
                 else
                 {
                     _stateBadgeText.text = "THEO SAU";
-                    _stateBadgeBg.color = new Color(0.18f, 0.65f, 0.35f, 0.95f);
+                    _stateBadgeBg.color = new Color(0.16f, 0.58f, 0.34f, 0.95f);
                 }
             }
         }
@@ -578,15 +632,15 @@ namespace Project_D.Minions.UI
                 tabObj.transform.SetParent(_instanceTabsContainer.transform, false);
 
                 var rt = tabObj.GetComponent<RectTransform>();
-                rt.sizeDelta = new Vector2(110f, 36f);
+                rt.sizeDelta = new Vector2(104f, 34f);
 
                 var img = tabObj.GetComponent<Image>();
                 bool isSelected = (index == _selectedInstanceIndex);
                 var minion = _currentMinionInstances[index];
                 bool isAlive = minion != null && minion.IsAlive;
 
-                Color activeColor = isSelected ? new Color(0.25f, 0.65f, 1f, 1f) : new Color(0.18f, 0.22f, 0.3f, 0.9f);
-                if (!isAlive) activeColor = isSelected ? new Color(0.8f, 0.3f, 0.3f, 1f) : new Color(0.25f, 0.15f, 0.15f, 0.9f);
+                Color activeColor = isSelected ? new Color(0.20f, 0.55f, 0.92f, 1f) : new Color(0.16f, 0.20f, 0.27f, 0.95f);
+                if (!isAlive) activeColor = isSelected ? new Color(0.75f, 0.24f, 0.26f, 1f) : new Color(0.26f, 0.14f, 0.16f, 0.95f);
                 img.color = activeColor;
 
                 var btn = tabObj.GetComponent<Button>();
@@ -605,64 +659,40 @@ namespace Project_D.Minions.UI
                 trt.sizeDelta = Vector2.zero;
 
                 var tmp = txtObj.GetComponent<TextMeshProUGUI>();
-                tmp.fontSize = 20;
+                tmp.fontSize = 19;
                 tmp.fontStyle = isSelected ? FontStyles.Bold : FontStyles.Normal;
                 tmp.alignment = TextAlignmentOptions.Center;
-                tmp.text = isAlive ? $"Lính #{i + 1}" : $"#{i + 1} (Chết)";
-                tmp.color = isSelected ? Color.white : new Color(0.8f, 0.85f, 0.9f, 0.85f);
+                tmp.text = isAlive ? $"#{i + 1} Sống" : $"#{i + 1} Chết";
+                tmp.color = isSelected ? Color.white : new Color(0.82f, 0.87f, 0.94f, 0.9f);
                 tmp.raycastTarget = false;
             }
         }
 
         // =========================================================================
-        // HELPER UTILITIES CHO MÀU SẮC & TÊN GỌI
+        // HELPER MÀU SẮC & ĐỊNH DẠNG CHỈ SỐ
         // =========================================================================
 
         public static Color GetTierColor(MinionTier tier)
         {
             switch (tier)
             {
-                case MinionTier.Tier1: return new Color(0.85f, 0.88f, 0.92f);      // Bạc sáng
-                case MinionTier.Tier2: return new Color(0.3f, 0.85f, 0.45f);      // Xanh lục tươi
-                case MinionTier.Tier3: return new Color(0.85f, 0.45f, 1f);        // Tím huyền bí
-                case MinionTier.Tier4_Special: return new Color(1f, 0.65f, 0.15f); // Vàng kim cam
+                case MinionTier.Tier1: return new Color(0.82f, 0.86f, 0.92f);
+                case MinionTier.Tier2: return new Color(0.28f, 0.85f, 0.48f);
+                case MinionTier.Tier3: return new Color(0.78f, 0.46f, 1.00f);
+                case MinionTier.Tier4_Special: return new Color(1.00f, 0.68f, 0.18f);
                 default: return Color.white;
             }
-        }
-
-        private Sprite ResolveSprite(MinionDataSO data)
-        {
-            if (data != null && data.Icon != null)
-            {
-                return data.Icon;
-            }
-
-            if (data != null && data.Prefab != null)
-            {
-                var sr = data.Prefab.GetComponentInChildren<SpriteRenderer>();
-                if (sr != null && sr.sprite != null)
-                {
-                    return sr.sprite;
-                }
-            }
-
-            if (_iconImage != null && _iconImage.sprite != null)
-            {
-                return _iconImage.sprite;
-            }
-
-            return null;
         }
 
         public static Color GetClassColor(MinionClass mClass)
         {
             switch (mClass)
             {
-                case MinionClass.Warrior: return new Color(0.25f, 0.75f, 1f);
-                case MinionClass.Archer: return new Color(0.35f, 0.95f, 0.45f);
-                case MinionClass.Mage: return new Color(0.8f, 0.45f, 1f);
-                case MinionClass.Tank: return new Color(1f, 0.65f, 0.25f);
-                case MinionClass.Support: return new Color(1f, 0.9f, 0.25f);
+                case MinionClass.Warrior: return new Color(0.32f, 0.76f, 1.00f);
+                case MinionClass.Archer: return new Color(0.36f, 0.90f, 0.50f);
+                case MinionClass.Mage: return new Color(0.80f, 0.48f, 1.00f);
+                case MinionClass.Tank: return new Color(1.00f, 0.65f, 0.25f);
+                case MinionClass.Support: return new Color(1.00f, 0.88f, 0.30f);
                 default: return Color.white;
             }
         }
@@ -671,10 +701,10 @@ namespace Project_D.Minions.UI
         {
             switch (tier)
             {
-                case MinionTier.Tier1: return "TIER 1 • CƠ BẢN";
-                case MinionTier.Tier2: return "TIER 2 • NÂNG CAO";
-                case MinionTier.Tier3: return "TIER 3 • TINH ANH";
-                case MinionTier.Tier4_Special: return "TIER 4 • HUYỀN THOẠI";
+                case MinionTier.Tier1: return "TIER 1 - CƠ BẢN";
+                case MinionTier.Tier2: return "TIER 2 - NÂNG CAO";
+                case MinionTier.Tier3: return "TIER 3 - TINH ANH";
+                case MinionTier.Tier4_Special: return "TIER 4 - HUYỀN THOẠI";
                 default: return tier.ToString().ToUpper();
             }
         }
@@ -692,24 +722,103 @@ namespace Project_D.Minions.UI
             }
         }
 
+        private static int GetMaxAggroForClass(MinionClass mClass)
+        {
+            return mClass switch
+            {
+                MinionClass.Tank => 12,
+                MinionClass.Warrior => 8,
+                MinionClass.Support => 6,
+                MinionClass.Mage => 5,
+                MinionClass.Archer => 5,
+                _ => 8
+            };
+        }
+
+        private Sprite ResolveSprite(MinionDataSO data)
+        {
+            if (data != null && data.Icon != null) return data.Icon;
+
+            if (data != null && data.Prefab != null)
+            {
+                var sr = data.Prefab.GetComponentInChildren<SpriteRenderer>();
+                if (sr != null && sr.sprite != null) return sr.sprite;
+            }
+
+            if (_iconImage != null && _iconImage.sprite != null) return _iconImage.sprite;
+            return null;
+        }
+
         private static string GetAttackMethodDescription(MinionDataSO data)
         {
             if (data == null) return "Cận chiến";
+
+            if (data.SharedAttack != null)
+            {
+                var shared = data.SharedAttack;
+                string skillName = !string.IsNullOrEmpty(shared.AttackName) ? shared.AttackName : "Kỹ Năng Riêng";
+                if (shared.AoeRadius > 0.1f)
+                {
+                    return $"<b>{skillName}</b> <color=#94A3B8>(Phạm vi {shared.AoeRadius:0.#}m)</color>";
+                }
+                return $"<b>{skillName}</b>";
+            }
+
             switch (data.AttackMethod)
             {
                 case AttackMethod.Melee:
-                    return "<b>Cận Chiến</b> <size=80%><color=#A0AAB8>(Tấn công trực tiếp)</color></size>";
+                    return "<b>Cận chiến</b> <color=#94A3B8>(Chém trực tiếp)</color>";
                 case AttackMethod.RangedProjectile:
-                    return "<b>Bắn Tầm Xa</b> <size=80%><color=#A0AAB8>(Bắn đạn projectile)</color></size>";
+                    return "<b>Đánh xa</b> <color=#94A3B8>(Bắn đạn)</color>";
                 case AttackMethod.AoE:
-                    return $"<b>Diện Rộng (AoE)</b> <size=80%><color=#A0AAB8>(Bán kính {data.AoERadius:0.0}m)</color></size>";
+                    return $"<b>Diện rộng AoE</b> <color=#94A3B8>(Bán kính {data.AoERadius:0.#}m)</color>";
                 default:
                     return data.AttackMethod.ToString();
             }
         }
 
+        private static string BuildEffectsSummary(MinionDataSO data)
+        {
+            if (data == null) return "Không có";
+
+            _sharedSb.Clear();
+            if (data.KnockbackForce > 0.05f)
+            {
+                _sharedSb.Append("Đẩy lùi ").Append(data.KnockbackForce.ToString("0.#"));
+            }
+
+            var effects = data.SharedAttack != null ? data.SharedAttack.Effects : null;
+            if (effects != null)
+            {
+                for (int i = 0; i < effects.Length; i++)
+                {
+                    var eff = effects[i];
+                    if (eff.Type == CombatEffectType.None) continue;
+                    if (_sharedSb.Length > 0) _sharedSb.Append(", ");
+
+                    switch (eff.Type)
+                    {
+                        case CombatEffectType.Slow:
+                            _sharedSb.Append($"Làm chậm {Mathf.RoundToInt(eff.Magnitude * 100)}% ({eff.Duration:0.#}s)");
+                            break;
+                        case CombatEffectType.Burn:
+                            _sharedSb.Append($"Thiêu đốt {Mathf.RoundToInt(eff.Magnitude)}/tick ({eff.Duration:0.#}s)");
+                            break;
+                        case CombatEffectType.Root:
+                            _sharedSb.Append($"Trói chân ({eff.Duration:0.#}s)");
+                            break;
+                        case CombatEffectType.Knockback:
+                            _sharedSb.Append($"Hất lùi {eff.Magnitude:0.#}");
+                            break;
+                    }
+                }
+            }
+
+            return _sharedSb.Length > 0 ? _sharedSb.ToString() : "Không có";
+        }
+
         // =========================================================================
-        // TẠO DYNAMIC DETAIL PANEL ĐẦY ĐỦ CẤU TRÚC VỚI KÍCH THƯỚC CHỮ LỚN
+        // DỰNG BỐ CỤC GIAO DIỆN HIỆN ĐẠI (DÙNG CHUNG CHO RUNTIME & EDITOR)
         // =========================================================================
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -732,8 +841,7 @@ namespace Project_D.Minions.UI
 
         public static MinionDetailStatsPanelUI CreateDynamicDetailPanel(Transform canvasTransform)
         {
-            // 1. Root Modal Object
-            var panelObj = new GameObject("MinionDetailStatsPanelModal", typeof(RectTransform), typeof(CanvasGroup));
+            var panelObj = new GameObject("MinionDetailStatsPanelModal", typeof(RectTransform));
             panelObj.transform.SetParent(canvasTransform, false);
 
             var panelRt = panelObj.GetComponent<RectTransform>();
@@ -741,34 +849,44 @@ namespace Project_D.Minions.UI
             panelRt.anchorMax = Vector2.one;
             panelRt.sizeDelta = Vector2.zero;
 
-            var cg = panelObj.GetComponent<CanvasGroup>();
-            cg.alpha = 0f;
-            cg.interactable = false;
-            cg.blocksRaycasts = false;
+            var panelUI = panelObj.AddComponent<MinionDetailStatsPanelUI>();
+            RebuildModalHierarchy(panelUI);
+            panelUI.SetupButtonListeners();
+            panelUI.HidePanel();
 
-            // 2. Backdrop button
+            Instance = panelUI;
+            return panelUI;
+        }
+
+        private static void RebuildModalHierarchy(MinionDetailStatsPanelUI panelUI)
+        {
+            Transform root = panelUI.transform;
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                var child = root.GetChild(i).gameObject;
+                if (Application.isPlaying) Destroy(child);
+                else DestroyImmediate(child);
+            }
+
+            panelUI._panelRoot = panelUI.gameObject;
+            panelUI._canvasGroup = panelUI.GetComponent<CanvasGroup>();
+
+            // 1. Backdrop
             var backdropObj = new GameObject("Backdrop", typeof(RectTransform), typeof(Image), typeof(Button));
-            backdropObj.transform.SetParent(panelObj.transform, false);
-            var bdRt = backdropObj.GetComponent<RectTransform>();
-            bdRt.anchorMin = Vector2.zero;
-            bdRt.anchorMax = Vector2.one;
-            bdRt.sizeDelta = Vector2.zero;
+            backdropObj.transform.SetParent(root, false);
+            StretchFull(backdropObj.GetComponent<RectTransform>());
+            backdropObj.GetComponent<Image>().color = new Color(0.03f, 0.04f, 0.07f, 0.82f);
+            panelUI._backdropButton = backdropObj.GetComponent<Button>();
 
-            var bdImg = backdropObj.GetComponent<Image>();
-            bdImg.color = new Color(0.04f, 0.05f, 0.08f, 0.8f);
-            var bdBtn = backdropObj.GetComponent<Button>();
-
-            // 3. Modal Window Box (Rộng 720f, Cao 1050f cho màn hình dọc)
+            // 2. Modal Window (780 x 1140 phù hợp Canvas 1080x1920, căn giữa rõ ràng)
             var windowObj = new GameObject("ModalWindow", typeof(RectTransform), typeof(Image));
-            windowObj.transform.SetParent(panelObj.transform, false);
+            windowObj.transform.SetParent(root, false);
             var winRt = windowObj.GetComponent<RectTransform>();
             winRt.anchorMin = new Vector2(0.5f, 0.5f);
             winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.pivot = new Vector2(0.5f, 0.5f);
-            winRt.sizeDelta = new Vector2(720f, 1050f);
-
-            var winImg = windowObj.GetComponent<Image>();
-            winImg.color = new Color(0.12f, 0.14f, 0.18f, 0.98f);
+            winRt.sizeDelta = new Vector2(780f, 1140f);
+            windowObj.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.17f, 0.98f);
 
             // Tier Header Bar
             var tbObj = new GameObject("TierHeaderBar", typeof(RectTransform), typeof(Image));
@@ -778,48 +896,35 @@ namespace Project_D.Minions.UI
             tbRt.anchorMax = new Vector2(1f, 1f);
             tbRt.pivot = new Vector2(0.5f, 1f);
             tbRt.sizeDelta = new Vector2(0f, 8f);
-            var tbImg = tbObj.GetComponent<Image>();
-            tbImg.color = new Color(0.3f, 0.85f, 0.45f);
+            panelUI._tierHeaderBar = tbObj.GetComponent<Image>();
+            panelUI._tierHeaderBar.color = new Color(0.3f, 0.85f, 0.45f);
 
-            // Close button (X) ở góc phải dùng chữ 'X' ASCII tiêu chuẩn
+            // Top Close Button ('X')
             var closeObj = new GameObject("CloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
             closeObj.transform.SetParent(windowObj.transform, false);
             var closeRt = closeObj.GetComponent<RectTransform>();
             closeRt.anchorMin = new Vector2(1f, 1f);
             closeRt.anchorMax = new Vector2(1f, 1f);
             closeRt.pivot = new Vector2(1f, 1f);
-            closeRt.anchoredPosition = new Vector2(-15f, -15f);
+            closeRt.anchoredPosition = new Vector2(-18f, -18f);
             closeRt.sizeDelta = new Vector2(48f, 48f);
+            closeObj.GetComponent<Image>().color = new Color(0.20f, 0.23f, 0.30f, 0.95f);
+            panelUI._closeButton = closeObj.GetComponent<Button>();
 
-            var closeImg = closeObj.GetComponent<Image>();
-            closeImg.color = new Color(0.25f, 0.28f, 0.35f, 0.95f);
-            var closeBtn = closeObj.GetComponent<Button>();
-
-            var closeTxtObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            closeTxtObj.transform.SetParent(closeObj.transform, false);
-            var ctrt = closeTxtObj.GetComponent<RectTransform>();
-            ctrt.anchorMin = Vector2.zero;
-            ctrt.anchorMax = Vector2.one;
-            ctrt.sizeDelta = Vector2.zero;
-            var closeTmp = closeTxtObj.GetComponent<TextMeshProUGUI>();
-            closeTmp.fontSize = 28;
-            closeTmp.fontStyle = FontStyles.Bold;
-            closeTmp.alignment = TextAlignmentOptions.Center;
-            closeTmp.text = "X";
-            closeTmp.color = Color.white;
+            var closeTmp = CreateChildText(closeObj.transform, "Text", "X", 26, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            StretchFull(closeTmp.rectTransform);
             closeTmp.raycastTarget = false;
 
-            // 4. Header: Avatar + Title & Tags
+            // 3. Header Section (y = -24 .. -152)
             var headerObj = new GameObject("Header", typeof(RectTransform));
             headerObj.transform.SetParent(windowObj.transform, false);
             var hRt = headerObj.GetComponent<RectTransform>();
             hRt.anchorMin = new Vector2(0f, 1f);
             hRt.anchorMax = new Vector2(1f, 1f);
             hRt.pivot = new Vector2(0.5f, 1f);
-            hRt.anchoredPosition = new Vector2(0f, -25f);
-            hRt.sizeDelta = new Vector2(-50f, 130f);
+            hRt.anchoredPosition = new Vector2(0f, -24f);
+            hRt.sizeDelta = new Vector2(-56f, 128f);
 
-            // Avatar Container
             var avatarObj = new GameObject("AvatarContainer", typeof(RectTransform), typeof(Image));
             avatarObj.transform.SetParent(headerObj.transform, false);
             var avRt = avatarObj.GetComponent<RectTransform>();
@@ -828,53 +933,42 @@ namespace Project_D.Minions.UI
             avRt.pivot = new Vector2(0f, 0.5f);
             avRt.anchoredPosition = Vector2.zero;
             avRt.sizeDelta = new Vector2(120f, 120f);
-            var avImg = avatarObj.GetComponent<Image>();
-            avImg.color = new Color(0.18f, 0.20f, 0.25f, 0.95f);
+            panelUI._avatarBorderImage = avatarObj.GetComponent<Image>();
+            panelUI._avatarBorderImage.color = new Color(0.35f, 0.45f, 0.60f, 0.9f);
+
+            var innerAvatarObj = new GameObject("InnerBg", typeof(RectTransform), typeof(Image));
+            innerAvatarObj.transform.SetParent(avatarObj.transform, false);
+            var inRt = innerAvatarObj.GetComponent<RectTransform>();
+            StretchFull(inRt);
+            inRt.sizeDelta = new Vector2(-6f, -6f);
+            innerAvatarObj.GetComponent<Image>().color = new Color(0.14f, 0.16f, 0.22f, 1f);
 
             var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-            iconObj.transform.SetParent(avatarObj.transform, false);
+            iconObj.transform.SetParent(innerAvatarObj.transform, false);
             var iconRt = iconObj.GetComponent<RectTransform>();
-            iconRt.anchorMin = Vector2.zero;
-            iconRt.anchorMax = Vector2.one;
+            StretchFull(iconRt);
             iconRt.sizeDelta = new Vector2(-12f, -12f);
-            var iconImg = iconObj.GetComponent<Image>();
-            iconImg.preserveAspect = true;
+            panelUI._iconImage = iconObj.GetComponent<Image>();
+            panelUI._iconImage.preserveAspect = true;
 
-            var fallbackTxtObj = new GameObject("InitialText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            fallbackTxtObj.transform.SetParent(iconObj.transform, false);
-            var fbRt = fallbackTxtObj.GetComponent<RectTransform>();
-            fbRt.anchorMin = Vector2.zero;
-            fbRt.anchorMax = Vector2.one;
-            fbRt.sizeDelta = Vector2.zero;
-            var fbTmp = fallbackTxtObj.GetComponent<TextMeshProUGUI>();
-            fbTmp.fontSize = 48;
-            fbTmp.fontStyle = FontStyles.Bold;
-            fbTmp.alignment = TextAlignmentOptions.Center;
-            fbTmp.text = "L";
+            panelUI._iconInitialFallback = CreateChildText(iconObj.transform, "InitialText", "L", 46, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            StretchFull(panelUI._iconInitialFallback.rectTransform);
 
-            // Title Container
             var titleObj = new GameObject("TitleContainer", typeof(RectTransform));
             titleObj.transform.SetParent(headerObj.transform, false);
             var tRt = titleObj.GetComponent<RectTransform>();
             tRt.anchorMin = new Vector2(0f, 0.5f);
             tRt.anchorMax = new Vector2(1f, 0.5f);
             tRt.pivot = new Vector2(0f, 0.5f);
-            tRt.anchoredPosition = new Vector2(145f, 0f);
-            tRt.sizeDelta = new Vector2(-170f, 120f);
+            tRt.anchoredPosition = new Vector2(140f, 0f);
+            tRt.sizeDelta = new Vector2(-196f, 120f);
 
-            var nameTxtObj = new GameObject("MinionName", typeof(RectTransform), typeof(TextMeshProUGUI));
-            nameTxtObj.transform.SetParent(titleObj.transform, false);
-            var nRt = nameTxtObj.GetComponent<RectTransform>();
+            panelUI._minionNameText = CreateChildText(titleObj.transform, "MinionName", "Tên Lính", 32, FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+            var nRt = panelUI._minionNameText.rectTransform;
             nRt.anchorMin = new Vector2(0f, 1f);
             nRt.anchorMax = new Vector2(1f, 1f);
             nRt.pivot = new Vector2(0f, 1f);
-            nRt.sizeDelta = new Vector2(0f, 44f);
-            var nameTmp = nameTxtObj.GetComponent<TextMeshProUGUI>();
-            nameTmp.fontSize = 32;
-            nameTmp.fontStyle = FontStyles.Bold;
-            nameTmp.alignment = TextAlignmentOptions.Left;
-            nameTmp.color = Color.white;
-            nameTmp.text = "Tên Lính";
+            nRt.sizeDelta = new Vector2(0f, 42f);
 
             var tagsObj = new GameObject("TagsContainer", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             tagsObj.transform.SetParent(titleObj.transform, false);
@@ -882,53 +976,36 @@ namespace Project_D.Minions.UI
             tgRt.anchorMin = new Vector2(0f, 0.5f);
             tgRt.anchorMax = new Vector2(1f, 0.5f);
             tgRt.pivot = new Vector2(0f, 0.5f);
-            tgRt.anchoredPosition = new Vector2(0f, -6f);
-            tgRt.sizeDelta = new Vector2(0f, 32f);
+            tgRt.anchoredPosition = new Vector2(0f, -4f);
+            tgRt.sizeDelta = new Vector2(0f, 34f);
 
             var hlg = tagsObj.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 15f;
+            hlg.spacing = 10f;
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
 
-            var tierTagObj = new GameObject("TierTag", typeof(RectTransform), typeof(TextMeshProUGUI));
-            tierTagObj.transform.SetParent(tagsObj.transform, false);
-            var ttTmp = tierTagObj.GetComponent<TextMeshProUGUI>();
-            ttTmp.fontSize = 22;
-            ttTmp.fontStyle = FontStyles.Bold;
-            ttTmp.text = "TIER 1";
+            (panelUI._tierBadgeBg, panelUI._tierTagText) = CreatePillBadge(tagsObj.transform, "TierBadge", "TierTag", "TIER 1 - CƠ BẢN", 225f);
+            (panelUI._classBadgeBg, panelUI._classTagText) = CreatePillBadge(tagsObj.transform, "ClassBadge", "ClassTag", "CHIẾN BINH", 165f);
 
-            var classTagObj = new GameObject("ClassTag", typeof(RectTransform), typeof(TextMeshProUGUI));
-            classTagObj.transform.SetParent(tagsObj.transform, false);
-            var ctTmp = classTagObj.GetComponent<TextMeshProUGUI>();
-            ctTmp.fontSize = 22;
-            ctTmp.fontStyle = FontStyles.Bold;
-            ctTmp.text = "CHIẾN BINH";
-
-            var rosterTxtObj = new GameObject("RosterSummaryText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            rosterTxtObj.transform.SetParent(titleObj.transform, false);
-            var rRt = rosterTxtObj.GetComponent<RectTransform>();
+            panelUI._rosterSummaryText = CreateChildText(titleObj.transform, "RosterSummaryText", "Trên sân: 1/1 đơn vị", 21, FontStyles.Normal, new Color(0.75f, 0.82f, 0.92f), TextAlignmentOptions.Left);
+            var rRt = panelUI._rosterSummaryText.rectTransform;
             rRt.anchorMin = new Vector2(0f, 0f);
             rRt.anchorMax = new Vector2(1f, 0f);
             rRt.pivot = new Vector2(0f, 0f);
             rRt.sizeDelta = new Vector2(0f, 30f);
-            var rTmp = rosterTxtObj.GetComponent<TextMeshProUGUI>();
-            rTmp.fontSize = 22;
-            rTmp.color = new Color(0.72f, 0.78f, 0.88f);
-            rTmp.text = "Đang có: 1/1 con trên sân";
 
-            // 5. Runtime Status Section (Thanh máu, Tabs và Badge Trạng Thái)
+            // 4. Runtime Status Card (y = -166 .. -324, h = 158)
             var runtimeObj = new GameObject("RuntimeStatus", typeof(RectTransform), typeof(Image));
             runtimeObj.transform.SetParent(windowObj.transform, false);
             var runRt = runtimeObj.GetComponent<RectTransform>();
             runRt.anchorMin = new Vector2(0.5f, 1f);
             runRt.anchorMax = new Vector2(0.5f, 1f);
             runRt.pivot = new Vector2(0.5f, 1f);
-            runRt.anchoredPosition = new Vector2(0f, -170f);
-            runRt.sizeDelta = new Vector2(660f, 150f);
-            var runImg = runtimeObj.GetComponent<Image>();
-            runImg.color = new Color(0.08f, 0.10f, 0.13f, 0.95f);
+            runRt.anchoredPosition = new Vector2(0f, -166f);
+            runRt.sizeDelta = new Vector2(724f, 158f);
+            runtimeObj.GetComponent<Image>().color = new Color(0.07f, 0.09f, 0.13f, 0.96f);
 
-            // Container Tabs chọn cá thể
             var tabsContainerObj = new GameObject("InstanceTabsContainer", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             tabsContainerObj.transform.SetParent(runtimeObj.transform, false);
             var tabsRt = tabsContainerObj.GetComponent<RectTransform>();
@@ -936,57 +1013,51 @@ namespace Project_D.Minions.UI
             tabsRt.anchorMax = new Vector2(1f, 1f);
             tabsRt.pivot = new Vector2(0.5f, 1f);
             tabsRt.anchoredPosition = new Vector2(0f, -8f);
-            tabsRt.sizeDelta = new Vector2(-30f, 38f);
+            tabsRt.sizeDelta = new Vector2(-28f, 36f);
             var tabsHlg = tabsContainerObj.GetComponent<HorizontalLayoutGroup>();
-            tabsHlg.spacing = 10f;
+            tabsHlg.spacing = 8f;
+            tabsHlg.childControlWidth = false;
+            tabsHlg.childControlHeight = false;
             tabsHlg.childAlignment = TextAnchor.MiddleLeft;
+            panelUI._instanceTabsContainer = tabsContainerObj;
 
-            // State Badge
+            panelUI._currentInstanceTitleText = CreateChildText(runtimeObj.transform, "CurrentInstanceTitle", "Cá thể #1/1", 20, FontStyles.Bold, new Color(0.65f, 0.78f, 0.94f), TextAlignmentOptions.MidlineLeft);
+            var citRt = panelUI._currentInstanceTitleText.rectTransform;
+            citRt.anchorMin = new Vector2(0f, 1f);
+            citRt.anchorMax = new Vector2(1f, 1f);
+            citRt.pivot = new Vector2(0.5f, 1f);
+            citRt.anchoredPosition = new Vector2(0f, -48f);
+            citRt.sizeDelta = new Vector2(-28f, 28f);
+
             var stateBadgeObj = new GameObject("Badge", typeof(RectTransform), typeof(Image));
             stateBadgeObj.transform.SetParent(runtimeObj.transform, false);
             var sbRt = stateBadgeObj.GetComponent<RectTransform>();
             sbRt.anchorMin = new Vector2(1f, 0f);
             sbRt.anchorMax = new Vector2(1f, 0f);
             sbRt.pivot = new Vector2(1f, 0f);
-            sbRt.anchoredPosition = new Vector2(-15f, 15f);
-            sbRt.sizeDelta = new Vector2(230f, 42f);
-            var sbImg = stateBadgeObj.GetComponent<Image>();
-            sbImg.color = new Color(0.18f, 0.65f, 0.35f, 0.95f);
+            sbRt.anchoredPosition = new Vector2(-14f, 14f);
+            sbRt.sizeDelta = new Vector2(228f, 44f);
+            panelUI._stateBadgeBg = stateBadgeObj.GetComponent<Image>();
+            panelUI._stateBadgeBg.color = new Color(0.16f, 0.58f, 0.34f, 0.95f);
 
-            var sbTxtObj = new GameObject("StateText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            sbTxtObj.transform.SetParent(stateBadgeObj.transform, false);
-            var sbtRt = sbTxtObj.GetComponent<RectTransform>();
-            sbtRt.anchorMin = Vector2.zero;
-            sbtRt.anchorMax = Vector2.one;
-            sbtRt.sizeDelta = Vector2.zero;
-            var sbTmp = sbTxtObj.GetComponent<TextMeshProUGUI>();
-            sbTmp.fontSize = 20;
-            sbTmp.fontStyle = FontStyles.Bold;
-            sbTmp.alignment = TextAlignmentOptions.Center;
-            sbTmp.text = "THEO SAU";
-            sbTmp.color = Color.white;
+            panelUI._stateBadgeText = CreateChildText(stateBadgeObj.transform, "StateText", "THEO SAU", 19, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            StretchFull(panelUI._stateBadgeText.rectTransform);
 
-            // HP Bar & Text
             var hpContainer = new GameObject("HPContainer", typeof(RectTransform));
             hpContainer.transform.SetParent(runtimeObj.transform, false);
             var hpcRt = hpContainer.GetComponent<RectTransform>();
             hpcRt.anchorMin = new Vector2(0f, 0f);
-            hpcRt.anchorMax = new Vector2(0.62f, 0f);
+            hpcRt.anchorMax = new Vector2(0.63f, 0f);
             hpcRt.pivot = new Vector2(0f, 0f);
-            hpcRt.anchoredPosition = new Vector2(15f, 12f);
-            hpcRt.sizeDelta = new Vector2(0f, 75f);
+            hpcRt.anchoredPosition = new Vector2(14f, 14f);
+            hpcRt.sizeDelta = new Vector2(0f, 64f);
 
-            var hpTextObj = new GameObject("HPText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            hpTextObj.transform.SetParent(hpContainer.transform, false);
-            var hptRt = hpTextObj.GetComponent<RectTransform>();
+            panelUI._hpText = CreateChildText(hpContainer.transform, "HPText", "100 / 100 HP", 22, FontStyles.Normal, Color.white, TextAlignmentOptions.TopLeft);
+            var hptRt = panelUI._hpText.rectTransform;
             hptRt.anchorMin = new Vector2(0f, 1f);
             hptRt.anchorMax = new Vector2(1f, 1f);
             hptRt.pivot = new Vector2(0f, 1f);
-            hptRt.sizeDelta = new Vector2(0f, 32f);
-            var hptTmp = hpTextObj.GetComponent<TextMeshProUGUI>();
-            hptTmp.fontSize = 24;
-            hptTmp.text = "100 / 100 HP (100%)";
-            hptTmp.color = Color.white;
+            hptRt.sizeDelta = new Vector2(0f, 30f);
 
             var hpBarBgObj = new GameObject("HPBar", typeof(RectTransform), typeof(Image));
             hpBarBgObj.transform.SetParent(hpContainer.transform, false);
@@ -994,173 +1065,201 @@ namespace Project_D.Minions.UI
             hpbRt.anchorMin = new Vector2(0f, 0f);
             hpbRt.anchorMax = new Vector2(1f, 0f);
             hpbRt.pivot = new Vector2(0f, 0f);
-            hpbRt.sizeDelta = new Vector2(0f, 26f);
-            var hpbImg = hpBarBgObj.GetComponent<Image>();
-            hpbImg.color = new Color(0.18f, 0.20f, 0.24f, 1f);
+            hpbRt.sizeDelta = new Vector2(0f, 24f);
+            hpBarBgObj.GetComponent<Image>().color = new Color(0.18f, 0.21f, 0.27f, 1f);
 
             var hpFillObj = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             hpFillObj.transform.SetParent(hpBarBgObj.transform, false);
-            var hpfRt = hpFillObj.GetComponent<RectTransform>();
-            hpfRt.anchorMin = Vector2.zero;
-            hpfRt.anchorMax = Vector2.one;
-            hpfRt.sizeDelta = Vector2.zero;
-            var hpfImg = hpFillObj.GetComponent<Image>();
-            hpfImg.type = Image.Type.Filled;
-            hpfImg.fillMethod = Image.FillMethod.Horizontal;
-            hpfImg.fillOrigin = (int)Image.OriginHorizontal.Left;
-            hpfImg.fillAmount = 1f;
-            hpfImg.color = new Color(0.2f, 0.9f, 0.35f);
+            StretchFull(hpFillObj.GetComponent<RectTransform>());
+            panelUI._hpBarFill = hpFillObj.GetComponent<Image>();
+            panelUI._hpBarFill.type = Image.Type.Filled;
+            panelUI._hpBarFill.fillMethod = Image.FillMethod.Horizontal;
+            panelUI._hpBarFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            panelUI._hpBarFill.fillAmount = 1f;
+            panelUI._hpBarFill.color = new Color(0.22f, 0.85f, 0.45f);
 
-            // 6. Combat Stats Grid (Bảng các dòng chỉ số - Font lớn x2)
+            // 5. KPI Strip: 4 thẻ chỉ số nổi bật (y = -338 .. -440, h = 102)
+            var kpiStripObj = new GameObject("KpiStrip", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            kpiStripObj.transform.SetParent(windowObj.transform, false);
+            var kpiRt = kpiStripObj.GetComponent<RectTransform>();
+            kpiRt.anchorMin = new Vector2(0.5f, 1f);
+            kpiRt.anchorMax = new Vector2(0.5f, 1f);
+            kpiRt.pivot = new Vector2(0.5f, 1f);
+            kpiRt.anchoredPosition = new Vector2(0f, -338f);
+            kpiRt.sizeDelta = new Vector2(724f, 102f);
+
+            var kpiHlg = kpiStripObj.GetComponent<HorizontalLayoutGroup>();
+            kpiHlg.spacing = 10f;
+            kpiHlg.childControlWidth = true;
+            kpiHlg.childControlHeight = true;
+            kpiHlg.childForceExpandWidth = true;
+            kpiHlg.childForceExpandHeight = true;
+
+            (panelUI._kpiMaxHpText, panelUI._kpiMaxHpSubText) = CreateKpiTile(kpiStripObj.transform, "KpiMaxHp", "MÁU TỐI ĐA", new Color(0.32f, 0.88f, 0.50f));
+            (panelUI._kpiDamageText, panelUI._kpiDamageSubText) = CreateKpiTile(kpiStripObj.transform, "KpiDamage", "SÁT THƯƠNG", new Color(1.00f, 0.78f, 0.30f));
+            (panelUI._kpiDpsText, panelUI._kpiDpsSubText) = CreateKpiTile(kpiStripObj.transform, "KpiDps", "DPS", new Color(0.45f, 0.82f, 1.00f));
+            (panelUI._kpiRangeText, panelUI._kpiRangeSubText) = CreateKpiTile(kpiStripObj.transform, "KpiRange", "TẦM ĐÁNH", new Color(0.80f, 0.62f, 1.00f));
+
+            // 6. Combat Stats Grid (6 dòng chi tiết, y = -454 .. -818, h = 364)
             var statsPanelObj = new GameObject("StatsGrid", typeof(RectTransform), typeof(VerticalLayoutGroup));
             statsPanelObj.transform.SetParent(windowObj.transform, false);
             var spRt = statsPanelObj.GetComponent<RectTransform>();
             spRt.anchorMin = new Vector2(0.5f, 1f);
             spRt.anchorMax = new Vector2(0.5f, 1f);
             spRt.pivot = new Vector2(0.5f, 1f);
-            spRt.anchoredPosition = new Vector2(0f, -335f);
-            spRt.sizeDelta = new Vector2(660f, 375f);
+            spRt.anchoredPosition = new Vector2(0f, -454f);
+            spRt.sizeDelta = new Vector2(724f, 364f);
 
             var vlg = statsPanelObj.GetComponent<VerticalLayoutGroup>();
             vlg.spacing = 8f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = false;
 
-            var damageRow = CreateStatRow(statsPanelObj.transform, "Sát Thương Đòn Đánh", "15 sát thương");
-            var speedRow = CreateStatRow(statsPanelObj.transform, "Tần Suất Tấn Công", "1.2 đòn/giây");
-            var rangeRow = CreateStatRow(statsPanelObj.transform, "Tầm Tấn Công", "1.2m");
-            var moveRow = CreateStatRow(statsPanelObj.transform, "Tốc Độ Di Chuyển", "4.5 m/s");
-            var methodRow = CreateStatRow(statsPanelObj.transform, "Phương Thức Đánh", "Cận chiến");
-            var knockbackRow = CreateStatRow(statsPanelObj.transform, "Lực Đẩy Lùi Quái", "1.5");
-            var respawnRow = CreateStatRow(statsPanelObj.transform, "Thời Gian Hồi Sinh", "10 giây");
+            panelUI._attackSpeedValueText = CreateStatRow(statsPanelObj.transform, "Row_AttackSpeed", "Tốc Độ Đánh", "1.2 đòn/s", evenRow: true);
+            panelUI._attackMethodValueText = CreateStatRow(statsPanelObj.transform, "Row_AttackMethod", "Cách Đánh / Chiêu", "Cận chiến", evenRow: false);
+            panelUI._effectsValueText = CreateStatRow(statsPanelObj.transform, "Row_Effects", "Hiệu Ứng & Đẩy Lùi", "Không có", evenRow: true);
+            panelUI._aggroValueText = CreateStatRow(statsPanelObj.transform, "Row_Aggro", "Hút Quái (Aggro)", "8 quái cùng lúc", evenRow: false);
+            panelUI._moveSpeedValueText = CreateStatRow(statsPanelObj.transform, "Row_MoveSpeed", "Tốc Độ Di Chuyển", "4.5 m/s", evenRow: true);
+            panelUI._respawnValueText = CreateStatRow(statsPanelObj.transform, "Row_Respawn", "Thời Gian Hồi Sinh", "10s", evenRow: false);
 
-            // 7. Description Box
+            // 7. Description Box (y = -834 .. -1034, h = 200)
             var descBoxObj = new GameObject("DescriptionBox", typeof(RectTransform), typeof(Image));
             descBoxObj.transform.SetParent(windowObj.transform, false);
             var dbRt = descBoxObj.GetComponent<RectTransform>();
-            dbRt.anchorMin = new Vector2(0.5f, 0f);
-            dbRt.anchorMax = new Vector2(0.5f, 0f);
-            dbRt.pivot = new Vector2(0.5f, 0f);
-            dbRt.anchoredPosition = new Vector2(0f, 90f);
-            dbRt.sizeDelta = new Vector2(660f, 175f);
-            var dbImg = descBoxObj.GetComponent<Image>();
-            dbImg.color = new Color(0.08f, 0.10f, 0.13f, 0.95f);
+            dbRt.anchorMin = new Vector2(0.5f, 1f);
+            dbRt.anchorMax = new Vector2(0.5f, 1f);
+            dbRt.pivot = new Vector2(0.5f, 1f);
+            dbRt.anchoredPosition = new Vector2(0f, -834f);
+            dbRt.sizeDelta = new Vector2(724f, 200f);
+            descBoxObj.GetComponent<Image>().color = new Color(0.07f, 0.09f, 0.13f, 0.96f);
 
-            var descTxtObj = new GameObject("DescriptionText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            descTxtObj.transform.SetParent(descBoxObj.transform, false);
-            var dtRt = descTxtObj.GetComponent<RectTransform>();
+            var descHeader = CreateChildText(descBoxObj.transform, "DescHeader", "VAI TRÒ CHIẾN ĐẤU", 17, FontStyles.Bold, new Color(0.58f, 0.66f, 0.78f), TextAlignmentOptions.TopLeft);
+            var dhRt = descHeader.rectTransform;
+            dhRt.anchorMin = new Vector2(0f, 1f);
+            dhRt.anchorMax = new Vector2(1f, 1f);
+            dhRt.pivot = new Vector2(0.5f, 1f);
+            dhRt.anchoredPosition = new Vector2(0f, -14f);
+            dhRt.sizeDelta = new Vector2(-32f, 24f);
+
+            panelUI._descriptionText = CreateChildText(descBoxObj.transform, "DescriptionText", "Lính đồng minh sát cánh chiến đấu và bảo vệ người chơi.", 22, FontStyles.Normal, new Color(0.86f, 0.90f, 0.95f), TextAlignmentOptions.TopLeft);
+            var dtRt = panelUI._descriptionText.rectTransform;
             dtRt.anchorMin = Vector2.zero;
             dtRt.anchorMax = Vector2.one;
-            dtRt.sizeDelta = new Vector2(-28f, -24f);
-            var dtTmp = descTxtObj.GetComponent<TextMeshProUGUI>();
-            dtTmp.fontSize = 24;
-            dtTmp.alignment = TextAlignmentOptions.TopLeft;
-            dtTmp.color = new Color(0.85f, 0.88f, 0.92f);
-            dtTmp.text = "Lính đồng minh sát cánh chiến đấu và bảo vệ người chơi.";
+            dtRt.anchoredPosition = new Vector2(0f, -16f);
+            dtRt.sizeDelta = new Vector2(-32f, -54f);
+            panelUI._descriptionText.textWrappingMode = TextWrappingModes.Normal;
 
-            // 8. Footer Close Button
+            // 8. Footer Close Button (bottom margin 22px, h = 58)
             var bCloseObj = new GameObject("BottomCloseButton", typeof(RectTransform), typeof(Image), typeof(Button));
             bCloseObj.transform.SetParent(windowObj.transform, false);
             var bcRt = bCloseObj.GetComponent<RectTransform>();
             bcRt.anchorMin = new Vector2(0.5f, 0f);
             bcRt.anchorMax = new Vector2(0.5f, 0f);
             bcRt.pivot = new Vector2(0.5f, 0f);
-            bcRt.anchoredPosition = new Vector2(0f, 20f);
-            bcRt.sizeDelta = new Vector2(260f, 55f);
-            var bcImg = bCloseObj.GetComponent<Image>();
-            bcImg.color = new Color(0.22f, 0.25f, 0.32f, 0.95f);
-            var bcBtn = bCloseObj.GetComponent<Button>();
+            bcRt.anchoredPosition = new Vector2(0f, 22f);
+            bcRt.sizeDelta = new Vector2(280f, 58f);
+            bCloseObj.GetComponent<Image>().color = new Color(0.20f, 0.24f, 0.32f, 0.98f);
+            panelUI._bottomCloseButton = bCloseObj.GetComponent<Button>();
 
-            var bcTxtObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            bcTxtObj.transform.SetParent(bCloseObj.transform, false);
-            var bctRt = bcTxtObj.GetComponent<RectTransform>();
-            bctRt.anchorMin = Vector2.zero;
-            bctRt.anchorMax = Vector2.one;
-            bctRt.sizeDelta = Vector2.zero;
-            var bcTmp = bcTxtObj.GetComponent<TextMeshProUGUI>();
-            bcTmp.fontSize = 26;
-            bcTmp.fontStyle = FontStyles.Bold;
-            bcTmp.alignment = TextAlignmentOptions.Center;
-            bcTmp.text = "ĐÓNG";
-            bcTmp.color = Color.white;
+            var bcTmp = CreateChildText(bCloseObj.transform, "Text", "ĐÓNG", 25, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            StretchFull(bcTmp.rectTransform);
             bcTmp.raycastTarget = false;
 
-            // Gắn và cấu hình component MinionDetailStatsPanelUI
-            var panelUI = panelObj.AddComponent<MinionDetailStatsPanelUI>();
-            panelUI._panelRoot = panelObj;
-            panelUI._canvasGroup = cg;
-            panelUI._backdropButton = bdBtn;
-            panelUI._closeButton = closeBtn;
-            panelUI._bottomCloseButton = bcBtn;
-            panelUI._tierHeaderBar = tbImg;
-            panelUI._iconImage = iconImg;
-            panelUI._iconInitialFallback = fbTmp;
-            panelUI._minionNameText = nameTmp;
-            panelUI._tierTagText = ttTmp;
-            panelUI._classTagText = ctTmp;
-            panelUI._rosterSummaryText = rTmp;
-
-            panelUI._instanceTabsContainer = tabsContainerObj;
-            panelUI._hpBarFill = hpfImg;
-            panelUI._hpText = hptTmp;
-            panelUI._stateBadgeText = sbTmp;
-            panelUI._stateBadgeBg = sbImg;
-
-            panelUI._damageValueText = damageRow;
-            panelUI._attackSpeedValueText = speedRow;
-            panelUI._attackRangeValueText = rangeRow;
-            panelUI._moveSpeedValueText = moveRow;
-            panelUI._attackMethodValueText = methodRow;
-            panelUI._knockbackValueText = knockbackRow;
-            panelUI._respawnValueText = respawnRow;
-
-            panelUI._descriptionText = dtTmp;
-
-            panelUI.SetupButtonListeners();
-            panelUI.HidePanel();
-
-            Instance = panelUI;
-            return panelUI;
+            panelUI._layoutVersion = CURRENT_LAYOUT_VERSION;
         }
 
-        private static TMP_Text CreateStatRow(Transform parent, string label, string defaultValue)
+        private static void StretchFull(RectTransform rt)
         {
-            var rowObj = new GameObject("Row", typeof(RectTransform), typeof(Image));
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.sizeDelta = Vector2.zero;
+            rt.anchoredPosition = Vector2.zero;
+        }
+
+        private static TMP_Text CreateChildText(Transform parent, string name, string text, float fontSize, FontStyles style, Color color, TextAlignmentOptions align)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static (Image bg, TMP_Text text) CreatePillBadge(Transform parent, string bgName, string txtName, string defaultText, float width)
+        {
+            var bgGo = new GameObject(bgName, typeof(RectTransform), typeof(Image));
+            bgGo.transform.SetParent(parent, false);
+            bgGo.GetComponent<RectTransform>().sizeDelta = new Vector2(width, 32f);
+            var bg = bgGo.GetComponent<Image>();
+            bg.color = new Color(0.18f, 0.22f, 0.28f, 0.95f);
+
+            var txt = CreateChildText(bgGo.transform, txtName, defaultText, 18, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            StretchFull(txt.rectTransform);
+            return (bg, txt);
+        }
+
+        private static (TMP_Text value, TMP_Text sub) CreateKpiTile(Transform parent, string tileName, string title, Color accent)
+        {
+            var tile = new GameObject(tileName, typeof(RectTransform), typeof(Image));
+            tile.transform.SetParent(parent, false);
+            tile.GetComponent<Image>().color = new Color(0.14f, 0.17f, 0.23f, 0.92f);
+
+            var label = CreateChildText(tile.transform, "Title", title, 16, FontStyles.Bold, new Color(0.62f, 0.70f, 0.82f), TextAlignmentOptions.Top);
+            var lRt = label.rectTransform;
+            lRt.anchorMin = new Vector2(0f, 1f);
+            lRt.anchorMax = new Vector2(1f, 1f);
+            lRt.pivot = new Vector2(0.5f, 1f);
+            lRt.anchoredPosition = new Vector2(0f, -8f);
+            lRt.sizeDelta = new Vector2(-12f, 22f);
+
+            var val = CreateChildText(tile.transform, "Value", "0", 28, FontStyles.Bold, accent, TextAlignmentOptions.Center);
+            var vRt = val.rectTransform;
+            vRt.anchorMin = new Vector2(0f, 0.5f);
+            vRt.anchorMax = new Vector2(1f, 0.5f);
+            vRt.pivot = new Vector2(0.5f, 0.5f);
+            vRt.anchoredPosition = new Vector2(0f, -2f);
+            vRt.sizeDelta = new Vector2(-12f, 34f);
+
+            var sub = CreateChildText(tile.transform, "Sub", "-", 15, FontStyles.Normal, new Color(0.65f, 0.72f, 0.82f), TextAlignmentOptions.Bottom);
+            var sRt = sub.rectTransform;
+            sRt.anchorMin = new Vector2(0f, 0f);
+            sRt.anchorMax = new Vector2(1f, 0f);
+            sRt.pivot = new Vector2(0.5f, 0f);
+            sRt.anchoredPosition = new Vector2(0f, 8f);
+            sRt.sizeDelta = new Vector2(-12f, 20f);
+
+            return (val, sub);
+        }
+
+        private static TMP_Text CreateStatRow(Transform parent, string rowName, string label, string defaultValue, bool evenRow)
+        {
+            var rowObj = new GameObject(rowName, typeof(RectTransform), typeof(Image));
             rowObj.transform.SetParent(parent, false);
-            var rRt = rowObj.GetComponent<RectTransform>();
-            rRt.sizeDelta = new Vector2(0f, 44f);
-            var rImg = rowObj.GetComponent<Image>();
-            rImg.color = new Color(0.15f, 0.17f, 0.22f, 0.65f);
+            rowObj.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 54f);
+            rowObj.GetComponent<Image>().color = evenRow
+                ? new Color(0.14f, 0.17f, 0.23f, 0.85f)
+                : new Color(0.12f, 0.14f, 0.19f, 0.85f);
 
-            var labelObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            labelObj.transform.SetParent(rowObj.transform, false);
-            var lRt = labelObj.GetComponent<RectTransform>();
+            var lTmp = CreateChildText(rowObj.transform, "Label", label, 21, FontStyles.Normal, new Color(0.72f, 0.79f, 0.88f), TextAlignmentOptions.MidlineLeft);
+            var lRt = lTmp.rectTransform;
             lRt.anchorMin = new Vector2(0f, 0f);
-            lRt.anchorMax = new Vector2(0.48f, 1f);
+            lRt.anchorMax = new Vector2(0.42f, 1f);
             lRt.pivot = new Vector2(0f, 0.5f);
-            lRt.anchoredPosition = new Vector2(14f, 0f);
+            lRt.anchoredPosition = new Vector2(16f, 0f);
             lRt.sizeDelta = Vector2.zero;
-            var lTmp = labelObj.GetComponent<TextMeshProUGUI>();
-            lTmp.fontSize = 23;
-            lTmp.color = new Color(0.72f, 0.78f, 0.88f);
-            lTmp.alignment = TextAlignmentOptions.MidlineLeft;
-            lTmp.text = label;
-            lTmp.raycastTarget = false;
 
-            var valObj = new GameObject("Value", typeof(RectTransform), typeof(TextMeshProUGUI));
-            valObj.transform.SetParent(rowObj.transform, false);
-            var vRt = valObj.GetComponent<RectTransform>();
-            vRt.anchorMin = new Vector2(0.5f, 0f);
+            var vTmp = CreateChildText(rowObj.transform, "Value", defaultValue, 21, FontStyles.Normal, Color.white, TextAlignmentOptions.MidlineRight);
+            var vRt = vTmp.rectTransform;
+            vRt.anchorMin = new Vector2(0.42f, 0f);
             vRt.anchorMax = new Vector2(1f, 1f);
             vRt.pivot = new Vector2(1f, 0.5f);
-            vRt.anchoredPosition = new Vector2(-14f, 0f);
+            vRt.anchoredPosition = new Vector2(-16f, 0f);
             vRt.sizeDelta = Vector2.zero;
-            var vTmp = valObj.GetComponent<TextMeshProUGUI>();
-            vTmp.fontSize = 23;
-            vTmp.color = Color.white;
-            vTmp.alignment = TextAlignmentOptions.MidlineRight;
-            vTmp.text = defaultValue;
-            vTmp.raycastTarget = false;
 
             return vTmp;
         }
@@ -1183,10 +1282,10 @@ namespace Project_D.Minions.UI
                 else DestroyImmediate(existing.gameObject);
             }
 
-            var panel = CreateDynamicDetailPanel(canvas.transform);
+            CreateDynamicDetailPanel(canvas.transform);
             UnityEditor.EditorUtility.SetDirty(canvas.gameObject);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(canvas.gameObject.scene);
-            Debug.Log($"<color=green>[UI]</color> Đã tạo mới và cập nhật MinionDetailStatsPanelModal với font chữ lớn x2 trong Canvas thành công!");
+            Debug.Log("<color=green>[UI]</color> Đã cập nhật MinionDetailStatsPanelModal (Layout v2: KPI + SharedAttack + Aggro + Buffs).");
         }
 #endif
     }

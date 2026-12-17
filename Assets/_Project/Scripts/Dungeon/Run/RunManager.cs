@@ -21,6 +21,7 @@ namespace Project_D.Dungeon.Run
         private bool _hasGrantedClearReward = false;
 
         // Observer Pattern Events
+        public static event Action OnRunStarted;
         public static event Action<int, RunNodeData> OnFloorChanged; // currentFloor, currentNode
         public static event Action<int> OnSoulsChanged;               // currentSouls
         public static event Action<RunNodeData> OnRoomEntered;       // nodeData
@@ -74,6 +75,7 @@ namespace Project_D.Dungeon.Run
 
             Debug.Log($"<color=green><b>[RUN STARTED]</b></color> Bắt đầu lượt chơi mới tại Tầng {_currentFloor} ({_currentNode?.DisplayName})");
 
+            OnRunStarted?.Invoke();
             OnSoulsChanged?.Invoke(_currentSouls);
             OnFloorChanged?.Invoke(_currentFloor, _currentNode);
 

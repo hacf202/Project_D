@@ -19,6 +19,7 @@ namespace Project_D.Dungeon.Room
         RoomCompleted
     }
 
+    [DefaultExecutionOrder(-50)]
     public class RoomController : MonoBehaviour
     {
         public static RoomController Instance { get; private set; }
@@ -59,6 +60,7 @@ namespace Project_D.Dungeon.Room
         public int CurrentWave => _currentWaveIndex + 1;
         public int TotalWaves => _currentWaveConfig != null ? _currentWaveConfig.TotalWaves : 3;
         public int RemainingEnemies => Mathf.Max(0, _totalEnemiesInCurrentWave - _enemiesDefeatedInCurrentWave);
+        public int TotalEnemiesInCurrentWave => _totalEnemiesInCurrentWave;
         public int AliveEnemies => _currentWaveEnemies.Count;
         public bool IsCombatActive => _combatState == RoomCombatState.SpawningWave || _combatState == RoomCombatState.FightingWave || _combatState == RoomCombatState.WaveIntermission;
         public RoomCombatState CombatState => _combatState;
@@ -73,11 +75,10 @@ namespace Project_D.Dungeon.Room
             Instance = this;
 
             // Vô hiệu hóa ngay EnemySpawner vô tận cũ nếu có trong Scene để tránh xung đột
-            var legacySpawner = FindAnyObjectByType<EnemySpawner>();
-            if (legacySpawner != null)
+            if (EnemySpawner.Instance != null)
             {
-                legacySpawner.StopSpawning();
-                legacySpawner.enabled = false;
+                EnemySpawner.Instance.StopSpawning();
+                EnemySpawner.Instance.enabled = false;
             }
 
             // Khởi tạo các cấu hình sóng mặc định đa dạng chủng loại quái nếu chưa gán
@@ -103,16 +104,12 @@ namespace Project_D.Dungeon.Room
             // Tự động đảm bảo RoomManager hiện diện trong Scene để nạp phòng động
             if (RoomManager.Instance == null)
             {
-                var existingManager = FindAnyObjectByType<RoomManager>();
-                if (existingManager == null)
+                var mgrGo = new GameObject("RoomManager");
+                if (transform.parent != null)
                 {
-                    var mgrGo = new GameObject("RoomManager");
-                    if (transform.parent != null)
-                    {
-                        mgrGo.transform.SetParent(transform.parent);
-                    }
-                    mgrGo.AddComponent<RoomManager>();
+                    mgrGo.transform.SetParent(transform.parent);
                 }
+                mgrGo.AddComponent<RoomManager>();
             }
         }
 
@@ -121,11 +118,10 @@ namespace Project_D.Dungeon.Room
             FindPlayer();
 
             // Khóa Spawner cũ thêm 1 lần nữa trong Start
-            var legacySpawner = FindAnyObjectByType<EnemySpawner>();
-            if (legacySpawner != null)
+            if (EnemySpawner.Instance != null)
             {
-                legacySpawner.StopSpawning();
-                legacySpawner.enabled = false;
+                EnemySpawner.Instance.StopSpawning();
+                EnemySpawner.Instance.enabled = false;
             }
 
             PrewarmWaveEnemies();
@@ -173,63 +169,81 @@ namespace Project_D.Dungeon.Room
 
         private void InitializeWaveConfigs()
         {
-            // Tải cơ sở dữ liệu các loại quái mới nếu chưa gán
-            var swarmer = LoadEnemySO("SkeletonSwarmer_Data");
-            var zombie = LoadEnemySO("Zombie_Data");
-            var golem = LoadEnemySO("ArmoredGolem_Data");
-            var cultist = LoadEnemySO("RangedCultist_Data");
-            var bomber = LoadEnemySO("ShadowBomber_Data");
-            var boneGolem = LoadEnemySO("MiniBoss_BoneGolem_Data");
-            var voidWatcher = LoadEnemySO("MiniBoss_VoidWatcher_Data");
-            var overlord = LoadEnemySO("Boss_InfernoOverlord_Data");
-            var necromancer = LoadEnemySO("Boss_NecromancerKing_Data");
-
+            var allEnemies = LoadAllEnemyData();
             var normalMinions = new List<EnemyDataSO>();
-            if (swarmer != null) normalMinions.Add(swarmer);
-            if (zombie != null) normalMinions.Add(zombie);
-            if (golem != null) normalMinions.Add(golem);
-            if (cultist != null) normalMinions.Add(cultist);
-            if (bomber != null) normalMinions.Add(bomber);
+            EnemyDataSO miniBoss = null;
+            EnemyDataSO boss = null;
+
+            for (int i = 0; i < allEnemies.Count; i++)
+            {
+                var data = allEnemies[i];
+                if (data == null) continue;
+
+                if (data.IsBoss)
+                {
+                    if (boss == null) boss = data;
+                }
+                else if (data.IsMiniBoss)
+                {
+                    if (miniBoss == null) miniBoss = data;
+                }
+                else
+                {
+                    normalMinions.Add(data);
+                }
+            }
 
             if (_fallbackEnemyTypes == null || _fallbackEnemyTypes.Length == 0)
             {
                 _fallbackEnemyTypes = normalMinions.ToArray();
             }
 
-            if (_normalBattleWaveConfig == null)
+            var normalArray = normalMinions.ToArray();
+
+            if (_normalBattleWaveConfig == null && normalArray.Length > 0)
             {
                 _normalBattleWaveConfig = ScriptableObject.CreateInstance<RoomWaveConfigSO>();
-                _normalBattleWaveConfig.PopulateNormalBattleWaves(swarmer, zombie, cultist, bomber, golem);
+                _normalBattleWaveConfig.PopulateDefaultNormalWaves(normalArray);
             }
 
-            if (_eliteBattleWaveConfig == null)
+            if (_eliteBattleWaveConfig == null && normalArray.Length > 0)
             {
                 _eliteBattleWaveConfig = ScriptableObject.CreateInstance<RoomWaveConfigSO>();
-                _eliteBattleWaveConfig.PopulateEliteBattleWaves(golem, cultist, bomber, swarmer);
+                _eliteBattleWaveConfig.PopulateDefaultEliteWaves(normalArray);
             }
 
-            if (_miniBossWaveConfig == null)
+            if (_miniBossWaveConfig == null && (miniBoss != null || normalArray.Length > 0))
             {
                 _miniBossWaveConfig = ScriptableObject.CreateInstance<RoomWaveConfigSO>();
-                var miniBoss = boneGolem != null ? boneGolem : voidWatcher;
-                _miniBossWaveConfig.PopulateMiniBossWaves(miniBoss, normalMinions.ToArray());
+                _miniBossWaveConfig.PopulateMiniBossWaves(miniBoss, normalArray);
             }
 
-            if (_bossWaveConfig == null)
+            if (_bossWaveConfig == null && (boss != null || normalArray.Length > 0))
             {
                 _bossWaveConfig = ScriptableObject.CreateInstance<RoomWaveConfigSO>();
-                var boss = overlord != null ? overlord : necromancer;
-                _bossWaveConfig.PopulateBossWaves(boss, normalMinions.ToArray());
+                _bossWaveConfig.PopulateBossWaves(boss, normalArray);
             }
         }
 
-        private EnemyDataSO LoadEnemySO(string enemyName)
+        private List<EnemyDataSO> LoadAllEnemyData()
         {
+            var results = new List<EnemyDataSO>();
 #if UNITY_EDITOR
-            var so = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDataSO>($"Assets/_Project/ScriptableObjects/Enemies/{enemyName}.asset");
-            if (so != null) return so;
+            string[] guids = UnityEditor.AssetDatabase.FindAssets("t:EnemyDataSO", new[] { "Assets/_Project/ScriptableObjects/Enemies" });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
+                var so = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyDataSO>(path);
+                if (so != null) results.Add(so);
+            }
+            if (results.Count > 0) return results;
 #endif
-            return Resources.Load<EnemyDataSO>($"Enemies/{enemyName}");
+            var resLoaded = Resources.LoadAll<EnemyDataSO>("Enemies");
+            if (resLoaded != null && resLoaded.Length > 0)
+            {
+                results.AddRange(resLoaded);
+            }
+            return results;
         }
 
         private void PrewarmFromConfig(RoomWaveConfigSO config, HashSet<GameObject> prewarmed)
@@ -280,10 +294,9 @@ namespace Project_D.Dungeon.Room
 
         private void FindPlayer()
         {
-            var player = FindAnyObjectByType<Player.PlayerController>();
-            if (player != null)
+            if (Player.PlayerController.Instance != null)
             {
-                _playerTransform = player.transform;
+                _playerTransform = Player.PlayerController.Instance.transform;
             }
         }
 
@@ -327,13 +340,6 @@ namespace Project_D.Dungeon.Room
                     }
                 }
                 _interactionPoints = layout.InteractionPoints;
-            }
-
-            // 3. Ẩn tường tĩnh thử nghiệm cũ nếu có
-            var staticWall = GameObject.Find("Wall_Test");
-            if (staticWall != null)
-            {
-                staticWall.SetActive(false);
             }
 
             Debug.Log($"<color=cyan>[RoomController]</color> Đã liên kết RoomLayout '{layout.RoomName}' ({_roomPortals?.Length ?? 0} Cổng, {_interactionPoints?.Length ?? 0} Điểm tương tác).");
@@ -779,16 +785,8 @@ namespace Project_D.Dungeon.Room
         // Siêu nam châm hút toàn bộ ngọc Exp rơi trên sàn về Player
         private void CollectAllRemainingGems()
         {
-            var gems = FindObjectsByType<ExpGem>();
             if (_playerTransform == null) FindPlayer();
-
-            foreach (var gem in gems)
-            {
-                if (gem != null && gem.gameObject.activeInHierarchy && _playerTransform != null)
-                {
-                    gem.StartAttract(_playerTransform);
-                }
-            }
+            ExpGem.AttractAllActive(_playerTransform);
         }
     }
 }

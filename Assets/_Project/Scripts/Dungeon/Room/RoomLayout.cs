@@ -8,6 +8,7 @@ namespace Project_D.Dungeon.Room
 {
     public class RoomLayout : MonoBehaviour
     {
+        public static RoomLayout ActiveLayout { get; private set; }
         [Header("Room Identity")]
         [SerializeField] private string _roomName = "Arena Layout";
         [SerializeField] private RunNodeType _supportedType = RunNodeType.NormalBattle;
@@ -46,7 +47,29 @@ namespace Project_D.Dungeon.Room
 
         private void Awake()
         {
+            ActiveLayout = this;
             AutoBindReferences();
+        }
+
+        private void OnEnable()
+        {
+            ActiveLayout = this;
+        }
+
+        private void OnDisable()
+        {
+            if (ActiveLayout == this)
+            {
+                ActiveLayout = null;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (ActiveLayout == this)
+            {
+                ActiveLayout = null;
+            }
         }
 
 #if UNITY_EDITOR
@@ -385,7 +408,7 @@ namespace Project_D.Dungeon.Room
                     if (portal != null)
                     {
                         Gizmos.color = new Color(0.2f, 0.9f, 1f, alpha);
-                        Gizmos.DrawWireSphere(portal.transform.position, 1.2f);
+                        Gizmos.DrawWireCube(portal.transform.position + Vector3.up * 0.85f, new Vector3(2.2f, 2.2f, 0f));
 #if UNITY_EDITOR
                         if (selected)
                         {

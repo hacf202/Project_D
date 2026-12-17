@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1244577527424612460}
   - component: {fileID: 151296623119989267}
   - component: {fileID: -560108717897339430}
+  - component: {fileID: 3727949927973750892}
   m_Layer: 6
   m_Name: ShadowBomber
   m_TagString: Enemy
@@ -31,7 +32,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.67, y: 8.15, z: 0}
-  m_LocalScale: {x: 0.9, y: 0.9, z: 0.9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -83,10 +84,10 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -7650196837970928973, guid: fce553d42a4c37c49ab5a67175ac9439, type: 3}
-  m_Color: {r: 1, g: 0.35, b: 0.35, a: 1}
+  m_Sprite: {fileID: 7154819266682800776, guid: 11722b0b055e98a42b6e699c89d22424, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -130,8 +131,8 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.123580694}
-  m_Radius: 0.14
+  m_Offset: {x: 0, y: -0.1}
+  m_Radius: 0.28
 --- !u!50 &1244577527424612460
 Rigidbody2D:
   serializedVersion: 5
@@ -171,11 +172,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d8918735d9738af43a9086e7164c6cc3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.EnemyController
-  _data: {fileID: 0}
+  _data: {fileID: 11400000, guid: b3ca2bbb09e1dfc4dbfd334b374bee25, type: 2}
   _moveSpeed: 3
   _flashMaterial: {fileID: 0}
   _flashDuration: 0.08
   _knockbackDecay: 18
+  _attackInterval: 1
   _maxHealth: 4000
   _spriteRenderer: {fileID: 0}
 --- !u!58 &-560108717897339430
@@ -212,5 +214,42 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.123580694}
-  m_Radius: 0.45
+  m_Offset: {x: 0, y: -0.05}
+  m_Radius: 0.4
+--- !u!114 &3727949927973750892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 195526909312369503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f62c5696c044a3439902c101dc516ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Core.UnitStateSpriteAnimator
+  _idleFrames:
+  - {fileID: 7154819266682800776, guid: 11722b0b055e98a42b6e699c89d22424, type: 3}
+  - {fileID: -3416277463257122646, guid: 11722b0b055e98a42b6e699c89d22424, type: 3}
+  - {fileID: -3422682419063566724, guid: 11722b0b055e98a42b6e699c89d22424, type: 3}
+  - {fileID: 7111152658888025051, guid: 11722b0b055e98a42b6e699c89d22424, type: 3}
+  _walkFrames:
+  - {fileID: -7884586429973728672, guid: 5a6aaae411259c5469c010a7c38600bb, type: 3}
+  - {fileID: -7904819895744328616, guid: 5a6aaae411259c5469c010a7c38600bb, type: 3}
+  - {fileID: 5128801279811173719, guid: 5a6aaae411259c5469c010a7c38600bb, type: 3}
+  - {fileID: -5874278901643178051, guid: 5a6aaae411259c5469c010a7c38600bb, type: 3}
+  _attackFrames:
+  - {fileID: 9069819498567078243, guid: 12a60c563852ea446b5d30d699a99d4b, type: 3}
+  - {fileID: 236313591195313662, guid: 12a60c563852ea446b5d30d699a99d4b, type: 3}
+  - {fileID: 3414589647464180158, guid: 12a60c563852ea446b5d30d699a99d4b, type: 3}
+  - {fileID: -3606289689693269888, guid: 12a60c563852ea446b5d30d699a99d4b, type: 3}
+  - {fileID: -2874667356072199589, guid: 12a60c563852ea446b5d30d699a99d4b, type: 3}
+  _dieFrames:
+  - {fileID: 4885337374876412202, guid: 4575e2e5cd019f24f848d28d7bae2d5c, type: 3}
+  - {fileID: -7353501576805882232, guid: 4575e2e5cd019f24f848d28d7bae2d5c, type: 3}
+  - {fileID: -6130871237983914873, guid: 4575e2e5cd019f24f848d28d7bae2d5c, type: 3}
+  - {fileID: 3260069682188814106, guid: 4575e2e5cd019f24f848d28d7bae2d5c, type: 3}
+  _idleFps: 5
+  _walkFps: 6
+  _attackFps: 10
+  _dieFps: 10

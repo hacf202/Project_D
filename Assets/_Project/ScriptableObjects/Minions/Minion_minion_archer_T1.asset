@@ -13,11 +13,12 @@ MonoBehaviour:
   m_Name: Minion_minion_archer_T1
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Minions.MinionDataSO
   _id: archer_t1
+  _companionLineId: archer
   _minionName: "Cung Th\u1EE7 T\u1EADp S\u1EF1"
   _description: "B\u1EAFn t\xEAn t\u1EA7m xa h\u1ED7 tr\u1EE3 li\xEAn t\u1EE5c."
   _class: 1
   _tier: 1
-  _icon: {fileID: -6041843563208488078, guid: c1932cfe4d06b0b4ab66f5dd6a254961, type: 3}
+  _icon: {fileID: 5359151846872720845, guid: d96459af7f002fa45b505fffab0c044b, type: 3}
   _maxHealth: 300
   _attackDamage: 12
   _attackRange: 5.5
@@ -26,7 +27,13 @@ MonoBehaviour:
   _aggroRange: 7.5
   _knockbackForce: 1.5
   _attackMethod: 1
+  _sharedAttack: {fileID: 0}
   _projectilePrefab: {fileID: 7604196078897748447, guid: 18c30da860c40d84890a1d083b8fb3d9, type: 3}
   _aoeRadius: 2
+  _attackVfxPrefab: {fileID: 0}
+  _attackVfxScale: 1
+  _attackImpactDelay: 0
+  _passiveAbilities:
+  - {fileID: 11400000, guid: 871b9fdbe664e3140890f21ee12d0756, type: 2}
   _respawnDuration: 10
   _prefab: {fileID: 4353569848191176355, guid: 12213ed12c41f73409d65746e9f72d9e, type: 3}

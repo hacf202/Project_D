@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6abbf7584e6e7df498726efd39b10c17, type: 3}
+  m_Name: Minion_minion_catfolk_duelist_T2
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Minions.MinionDataSO
+  _id: minion_catfolk_duelist_t2
+  _companionLineId: catfolk_duelist
+  _minionName: "\u1EA2nh Mi\xEAu Ki\u1EBFm S\u0129 (T2)"
+  _description: "T\u1ED1c \u0111\u1ED9 ch\xE9m v\xE0 \xE1p s\xE1t v\u01B0\u1EE3t
+    tr\u1ED9i, d\u1ECDn qu\xE1i \u0111\u01A1n l\u1EBB."
+  _class: 0
+  _tier: 2
+  _icon: {fileID: 8945962130327784595, guid: ca38794a3397b6544a8aca241a7e6ce3, type: 3}
+  _maxHealth: 225
+  _attackDamage: 32
+  _attackRange: 1.65
+  _attackSpeed: 2.25
+  _moveSpeed: 6.3
+  _aggroRange: 8.8
+  _knockbackForce: 1.2
+  _attackMethod: 0
+  _sharedAttack: {fileID: 0}
+  _projectilePrefab: {fileID: 0}
+  _aoeRadius: 2
+  _attackVfxPrefab: {fileID: 699667311695531255, guid: 77964318be574bf40b0cbcad8e0ae458, type: 3}
+  _attackVfxScale: 0.72
+  _attackImpactDelay: 0.08
+  _passiveAbilities:
+  - {fileID: 11400000, guid: 9a67126a2529e9248951375f3d03d2c2, type: 2}
+  - {fileID: 11400000, guid: 871b9fdbe664e3140890f21ee12d0756, type: 2}
+  _respawnDuration: 10
+  _prefab: {fileID: 6667036851169251973, guid: cdb3e6edbb0888d4585d5988bf673f04, type: 3}

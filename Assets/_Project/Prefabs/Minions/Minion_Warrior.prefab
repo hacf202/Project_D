@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 8529470882083941308}
   - component: {fileID: 7394742348181881027}
   - component: {fileID: 1446065124189128420}
+  - component: {fileID: 4566980724726684115}
+  - component: {fileID: 4329746545091233041}
   m_Layer: 0
   m_Name: Minion_Warrior
   m_TagString: Untagged
@@ -96,8 +98,8 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
-  m_Radius: 0.38
+  m_Offset: {x: 0, y: -0.08}
+  m_Radius: 0.34
 --- !u!212 &7394742348181881027
 SpriteRenderer:
   serializedVersion: 3
@@ -147,8 +149,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 7302198511578260810, guid: eb99589025216ad47a5cfdecc8bfae6c, type: 3}
-  m_Color: {r: 0, g: 1, b: 1, a: 1}
+  m_Sprite: {fileID: 7511089455916203671, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -172,16 +174,91 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Minions.MinionController
   _data: {fileID: 0}
   _state: 0
-  _minFollowRadius: 1.5
-  _maxFollowRadius: 4
   _separationRadius: 0.9
   _separationWeight: 2
+  _playerPushAsideRadius: 1
   _enemyLayerMask:
     serializedVersion: 2
     m_Bits: 0
   _allyLayerMask:
     serializedVersion: 2
     m_Bits: 0
+  _obstacleLayerMask:
+    serializedVersion: 2
+    m_Bits: 0
   _spriteRenderer: {fileID: 0}
   _flashMaterial: {fileID: 0}
   _flashDuration: 0.12
+--- !u!114 &4566980724726684115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6667036851169251973}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f62c5696c044a3439902c101dc516ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Core.UnitStateSpriteAnimator
+  _idleFrames:
+  - {fileID: 7511089455916203671, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
+  - {fileID: 4412345480939704146, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
+  - {fileID: -4662657331591550850, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
+  - {fileID: -2732570669410683400, guid: a669a7c2bda37f148a1f1126df8a347b, type: 3}
+  _walkFrames:
+  - {fileID: -3406501953654367567, guid: eb618b531dbd973478763da78386db4e, type: 3}
+  - {fileID: -3716783673060590531, guid: eb618b531dbd973478763da78386db4e, type: 3}
+  - {fileID: -4279225314243241314, guid: eb618b531dbd973478763da78386db4e, type: 3}
+  - {fileID: -6259059192093511720, guid: eb618b531dbd973478763da78386db4e, type: 3}
+  _attackFrames:
+  - {fileID: -1862899292803798839, guid: 5df8daaf406f9504f8faf8b997ed5f40, type: 3}
+  - {fileID: -6457331216507892853, guid: 5df8daaf406f9504f8faf8b997ed5f40, type: 3}
+  - {fileID: -4495235866465865579, guid: 5df8daaf406f9504f8faf8b997ed5f40, type: 3}
+  - {fileID: -7122777355783812084, guid: 5df8daaf406f9504f8faf8b997ed5f40, type: 3}
+  - {fileID: -3247056669049391797, guid: 5df8daaf406f9504f8faf8b997ed5f40, type: 3}
+  _dieFrames:
+  - {fileID: -2171472848118317915, guid: abaa24749b7f71549a88cdcb48b3990d, type: 3}
+  - {fileID: -2671177809401754588, guid: abaa24749b7f71549a88cdcb48b3990d, type: 3}
+  - {fileID: -8322370520690519417, guid: abaa24749b7f71549a88cdcb48b3990d, type: 3}
+  - {fileID: 7146331798777968360, guid: abaa24749b7f71549a88cdcb48b3990d, type: 3}
+  _idleFps: 5
+  _walkFps: 6
+  _attackFps: 10
+  _dieFps: 10
+--- !u!58 &4329746545091233041
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6667036851169251973}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0.02}
+  m_Radius: 0.46

@@ -16,15 +16,21 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 46fc85c6eae75314491eb32fd448a890, type: 2}
   - {fileID: 11400000, guid: 95e193e622dc5304cb6642614d97867c, type: 2}
   - {fileID: 11400000, guid: a7c3c969d2b6726459a355435d9ba5de, type: 2}
-  - {fileID: 11400000, guid: cc1a96d7cdb2b9b4c9715af744aedecb, type: 2}
+  - {fileID: 11400000, guid: 47096e3edb12ea148bc9828317499cb3, type: 2}
+  - {fileID: 11400000, guid: 56be4f241acca3b44844f36a73170a24, type: 2}
+  - {fileID: 11400000, guid: 28b74501610f6ea4e87c66c9747ba6f3, type: 2}
+  - {fileID: 11400000, guid: 9bed1a6117318b042a7fe2a02785c809, type: 2}
+  - {fileID: 11400000, guid: 6001f488ff4507246b3f381676f34fe9, type: 2}
+  - {fileID: 11400000, guid: 69330e591e6001548993dc2bc8f9ccae, type: 2}
   - {fileID: 11400000, guid: a5a5469efa2062f4f84df63ad1fab5ff, type: 2}
   - {fileID: 11400000, guid: 8e1100ee64fe2bc41b9e7665c2df5b02, type: 2}
   - {fileID: 11400000, guid: fdf26bb8169c7c9469d218b84ba017fc, type: 2}
-  - {fileID: 11400000, guid: 7c45ded49c5e5f241a3ff87f588f1afb, type: 2}
   _allRecipes:
   - {fileID: 11400000, guid: e8a85f0e3dd54fb4d8fbe0038b304d0d, type: 2}
   - {fileID: 11400000, guid: 67ccc94830ca7b94baa5feb3909c0da2, type: 2}
-  - {fileID: 11400000, guid: 72d653b2de129aa42b4857d9300bd044, type: 2}
+  - {fileID: 11400000, guid: ca5ed889958b2034d9812351eda3d8bc, type: 2}
+  - {fileID: 11400000, guid: 2b104434ce7ca0840b3d0a09865853a2, type: 2}
+  - {fileID: 11400000, guid: 2cbb2a5d2efb5e04294b778a364519d9, type: 2}
+  - {fileID: 11400000, guid: 89e9c18358cce7746a3d9507f5bd4721, type: 2}
   - {fileID: 11400000, guid: 89f7d0ac24cad4440814aa453fb8e883, type: 2}
   - {fileID: 11400000, guid: bcdf0fd2fcadfe147baaa81d9a6845ba, type: 2}
-  - {fileID: 11400000, guid: 8b36c1d78a8192f4e9985908c0d86218, type: 2}

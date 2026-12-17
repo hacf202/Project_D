@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 601c4aca07dd3824a9e0bc35d45a79bc, type: 3}
+  m_Name: Attack_SummonAllies
+  m_EditorClassIdentifier: Assembly-CSharp::Project_D.Enemies.Attacks.SummonEnemyAttackSO
+  _attackName: "Tri\u1EC7u H\u1ED3i \u0110\u1ED3ng Minh"
+  _minRange: 0
+  _triggerRange: 10
+  _cooldown: 6.5
+  _requiresLineOfSight: 0
+  _priority: 3
+  _weight: 1
+  _windupDuration: 0.85
+  _activeDuration: 0
+  _tickInterval: 0.5
+  _lockMovementDuringWindup: 1
+  _showDangerTelegraph: 0
+  _telegraphColor: {r: 0.35, g: 0.9, b: 1, a: 1}
+  _flatDamage: 0
+  _damageMultiplier: 1
+  _aoeRadius: 1.8
+  _effects: []
+  _windupVfxPrefab: {fileID: 0}
+  _executeVfxPrefab: {fileID: 324379280485498361, guid: cbc4571ff7558c14b9beee02acae2089, type: 3}
+  _executeVfxScale: 1
+  _executeVfxOffset: {x: 0, y: 0}
+  _damageDelaySeconds: 0
+  _summonPool:
+  - {fileID: 11400000, guid: 3e6cbbbbf8c52874d9499b6467c2979a, type: 2}
+  - {fileID: 11400000, guid: b5d95a5372c0d46429932b0252d89b11, type: 2}
+  _summonCount: 2
+  _spawnRadius: 1.8
+  _minDistanceFromPlayer: 2
+  _allySummonData: {fileID: 0}

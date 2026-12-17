@@ -18,7 +18,7 @@ MonoBehaviour:
     \u0111\u1EA5t AoE."
   _class: 0
   _tier: 4
-  _icon: {fileID: 7302198511578260810, guid: eb99589025216ad47a5cfdecc8bfae6c, type: 3}
+  _icon: {fileID: -6060384343812548143, guid: 92df0133cb2739442a9636379b7cf16f, type: 3}
   _maxHealth: 1200
   _attackDamage: 180
   _attackRange: 1.8
@@ -27,7 +27,11 @@ MonoBehaviour:
   _aggroRange: 9.5
   _knockbackForce: 1.5
   _attackMethod: 2
+  _sharedAttack: {fileID: 11400000, guid: 8472a3d52e90dae439b02308bc18ad53, type: 2}
   _projectilePrefab: {fileID: 0}
   _aoeRadius: 2
+  _attackVfxPrefab: {fileID: 123220252736148942, guid: 287a469584a73e54b89f848271a7f159, type: 3}
+  _attackVfxScale: 1
+  _attackImpactDelay: 0.12
   _respawnDuration: 10
-  _prefab: {fileID: 6667036851169251973, guid: 54cc9cf8b699d3b4cb5ca51ebabdc4dc, type: 3}
+  _prefab: {fileID: 6667036851169251973, guid: d737e5df51008ab409be071ef1a45878, type: 3}

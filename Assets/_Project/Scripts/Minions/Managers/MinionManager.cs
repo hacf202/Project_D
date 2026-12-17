@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Project_D.Combat.Abilities;
 using Project_D.Core;
 using Project_D.Player;
 
@@ -20,6 +21,7 @@ namespace Project_D.Minions
         public bool CanMerge;
         public bool IsLockedBySpecialCondition;
         public string IngredientsDescription;
+        public List<int> IngredientHaveCounts;
     }
 
     public class MinionManager : MonoBehaviour
@@ -56,12 +58,23 @@ namespace Project_D.Minions
         [SerializeField] private float _minionMaxHealthBonusPercent = 0.0f;
         [SerializeField] private float _minionRespawnTimeMultiplier = 1.0f;
 
+        private float _heroMinionDamageBonus = 0f;
+        private float _heroMinionAttackSpeedBonus = 0f;
+        private float _heroMinionMaxHealthBonus = 0f;
+
+        public const int MAX_COMPANION_LINES_PER_RUN = 2;
+        public const MinionTier MAX_COMPANION_TIER = MinionTier.Tier3;
+
         // Quản lý các lính đang sống trên sân
         private readonly List<MinionController> _activeMinions = new List<MinionController>();
         // Hàng đợi các lính đang chờ hồi sinh (10 giây)
         private readonly List<MinionRespawnTask> _respawnTasks = new List<MinionRespawnTask>();
-        // Tập hợp các khóa mở khóa đặc biệt (dành cho Tier 4)
+        // Tập hợp các khóa mở khóa đặc biệt (được giữ lại cho tương thích, không dùng cho đồng minh vì max Tier 3)
         private readonly HashSet<string> _unlockedSpecialConditions = new HashSet<string>();
+        // Danh sách tối đa 2 dòng đồng minh được chọn trong mỗi Run
+        private readonly List<string> _selectedCompanionLines = new List<string>();
+        // Danh sách nội tại dùng chung cộng thêm cho toàn bộ đội lính trong Run
+        private readonly List<PassiveAbilitySO> _teamBonusAbilities = new List<PassiveAbilitySO>();
         // Bảng theo dõi điểm neo đích đến đã phân bổ cho từng lính để triệt tiêu 100% xung đột chen lấn
         private readonly Dictionary<MinionController, Vector2> _assignedFollowOffsets = new Dictionary<MinionController, Vector2>();
 
@@ -72,14 +85,35 @@ namespace Project_D.Minions
         public static event Action<MinionDataSO> OnMinionSummoned;
         public static event Action<MinionDataSO> OnMinionMerged;
         public static event Action OnMinionRosterChanged;
+        public static event Action OnCompanionLinesChanged;
+
+        public IReadOnlyList<string> SelectedCompanionLines => _selectedCompanionLines;
+        public IReadOnlyList<PassiveAbilitySO> TeamBonusAbilities => _teamBonusAbilities;
 
         public IReadOnlyList<MinionController> ActiveMinions => _activeMinions;
         public IReadOnlyList<MinionRespawnTask> RespawnTasks => _respawnTasks;
 
-        public float MinionDamageMultiplier => _minionDamageMultiplier;
-        public float MinionAttackSpeedMultiplier => _minionAttackSpeedMultiplier;
-        public float MinionMaxHealthBonusPercent => _minionMaxHealthBonusPercent;
+        public float MinionDamageMultiplier => _minionDamageMultiplier + _heroMinionDamageBonus;
+        public float MinionAttackSpeedMultiplier => _minionAttackSpeedMultiplier + _heroMinionAttackSpeedBonus;
+        public float MinionMaxHealthBonusPercent => _minionMaxHealthBonusPercent + _heroMinionMaxHealthBonus;
         public float MinionRespawnTimeMultiplier => _minionRespawnTimeMultiplier;
+
+        public void SetHeroAuraBonuses(float damageBonus, float attackSpeedBonus, float maxHealthBonus)
+        {
+            bool hpChanged = !Mathf.Approximately(_heroMinionMaxHealthBonus, maxHealthBonus);
+            _heroMinionDamageBonus = damageBonus;
+            _heroMinionAttackSpeedBonus = attackSpeedBonus;
+            _heroMinionMaxHealthBonus = maxHealthBonus;
+
+            if (hpChanged)
+            {
+                for (int i = 0; i < _activeMinions.Count; i++)
+                {
+                    var m = _activeMinions[i];
+                    if (m != null && m.IsAlive) m.RefreshMaxHealth();
+                }
+            }
+        }
 
         public void AddMinionDamageBonus(float percent)
         {
@@ -110,6 +144,20 @@ namespace Project_D.Minions
         {
             _minionRespawnTimeMultiplier = Mathf.Max(0.2f, _minionRespawnTimeMultiplier * (1f - percentReduction));
             Debug.Log($"<color=cyan>[MINION BUFF]</color> Thời gian hồi sinh lính giảm {percentReduction * 100}%! Hệ số thời gian: {_minionRespawnTimeMultiplier:F2}x");
+        }
+
+        public void AddBonusAbilityToTeam(PassiveAbilitySO ability)
+        {
+            if (ability == null || _teamBonusAbilities.Contains(ability)) return;
+            _teamBonusAbilities.Add(ability);
+            for (int i = 0; i < _activeMinions.Count; i++)
+            {
+                if (_activeMinions[i] != null)
+                {
+                    _activeMinions[i].GrantBonusAbility(ability);
+                }
+            }
+            Debug.Log($"<color=cyan>[MINION ABILITY]</color> Toàn đội lính nhận nội tại: <b>{ability.DisplayName}</b>!");
         }
 
         private void Awake()
@@ -165,10 +213,9 @@ namespace Project_D.Minions
 
         private void FindPlayer()
         {
-            if (_playerTransform == null)
+            if (_playerTransform == null && PlayerController.Instance != null)
             {
-                var pc = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
-                if (pc != null) _playerTransform = pc.transform;
+                _playerTransform = PlayerController.Instance.transform;
             }
         }
 
@@ -176,11 +223,69 @@ namespace Project_D.Minions
         // 1. TRIỆU HỒI LÍNH (SUMMON & OBJECT POOLING)
         // =========================================================================
 
+        public bool IsCompanionLineSelected(string lineId)
+        {
+            if (string.IsNullOrEmpty(lineId)) return false;
+            string normalized = lineId.Trim().ToLowerInvariant();
+            for (int i = 0; i < _selectedCompanionLines.Count; i++)
+            {
+                if (_selectedCompanionLines[i] == normalized) return true;
+            }
+            return false;
+        }
+
+        public bool CanSelectCompanionLine(MinionDataSO data)
+        {
+            if (data == null || data.Tier > MAX_COMPANION_TIER) return false;
+            return CanSelectCompanionLine(data.CompanionLineId);
+        }
+
+        public bool CanSelectCompanionLine(string lineId)
+        {
+            if (string.IsNullOrEmpty(lineId)) return false;
+            return IsCompanionLineSelected(lineId) || _selectedCompanionLines.Count < MAX_COMPANION_LINES_PER_RUN;
+        }
+
+        public void ResetCompanionLinesForNewRun()
+        {
+            if (_selectedCompanionLines.Count == 0) return;
+            _selectedCompanionLines.Clear();
+            OnCompanionLinesChanged?.Invoke();
+            OnAvailableMergesChanged?.Invoke();
+        }
+
+        private bool TryRegisterCompanionLine(MinionDataSO data)
+        {
+            if (data == null) return false;
+            string lineId = data.CompanionLineId;
+            if (string.IsNullOrEmpty(lineId)) return true;
+
+            if (IsCompanionLineSelected(lineId)) return true;
+            if (_selectedCompanionLines.Count >= MAX_COMPANION_LINES_PER_RUN) return false;
+
+            _selectedCompanionLines.Add(lineId);
+            Debug.Log($"<color=cyan>[COMPANION SLOT]</color> Đã chọn dòng lính {lineId} ({_selectedCompanionLines.Count}/{MAX_COMPANION_LINES_PER_RUN}).");
+            OnCompanionLinesChanged?.Invoke();
+            return true;
+        }
+
         public MinionController SummonMinion(MinionDataSO data)
         {
             if (data == null || data.Prefab == null)
             {
                 Debug.LogError("[MinionManager] Không thể triệu hồi: MinionDataSO hoặc Prefab bị rỗng!");
+                return null;
+            }
+
+            if (data.Tier > MAX_COMPANION_TIER)
+            {
+                Debug.LogWarning($"<color=yellow>[COMPANION CAP]</color> Lính đồng minh '{data.MinionName}' tối đa chỉ đạt {MAX_COMPANION_TIER}. Chỉ Tướng Chính mới có Tier 4!");
+                return null;
+            }
+
+            if (!TryRegisterCompanionLine(data))
+            {
+                Debug.LogWarning($"<color=yellow>[COMPANION CAP]</color> Đã đủ tối đa {MAX_COMPANION_LINES_PER_RUN} dòng đồng minh trong Run này, không thể triệu hồi thêm '{data.MinionName}' ({data.CompanionLineId}).");
                 return null;
             }
 
@@ -491,12 +596,14 @@ namespace Project_D.Minions
         private MergeAvailableInfo EvaluateRecipe(MergeRecipeSO recipe, Dictionary<string, int> countMap)
         {
             if (recipe == null) return null;
+            if (recipe.OutputMinion != null && recipe.OutputMinion.Tier > MAX_COMPANION_TIER) return null;
 
             bool isLocked = recipe.RequiresSpecialUnlock && !IsSpecialConditionUnlocked(recipe.UnlockConditionKey);
             bool canMerge = !isLocked;
             int totalCurrent = 0;
             int totalRequired = 0;
             var parts = new List<string>();
+            var haveCounts = new List<int>();
 
             var ingredients = recipe.Ingredients;
             if (ingredients.Count == 0)
@@ -510,6 +617,7 @@ namespace Project_D.Minions
                 int have = countMap.TryGetValue(id, out int c) ? c : 0;
                 int need = ing.Count;
 
+                haveCounts.Add(have);
                 totalCurrent += Mathf.Min(have, need);
                 totalRequired += need;
 
@@ -529,7 +637,8 @@ namespace Project_D.Minions
                 RequiredCount = totalRequired,
                 CanMerge = canMerge,
                 IsLockedBySpecialCondition = isLocked,
-                IngredientsDescription = string.Join(" + ", parts)
+                IngredientsDescription = string.Join(" + ", parts),
+                IngredientHaveCounts = haveCounts
             };
         }
 
@@ -597,6 +706,11 @@ namespace Project_D.Minions
         public bool ExecuteMerge(MergeRecipeSO recipe)
         {
             if (recipe == null) return false;
+            if (recipe.OutputMinion != null && recipe.OutputMinion.Tier > MAX_COMPANION_TIER)
+            {
+                Debug.LogWarning($"<color=yellow>[MERGE BLOCKED]</color> Đồng minh tối đa chỉ hợp thể đến {MAX_COMPANION_TIER}.");
+                return false;
+            }
 
             // 1. Kiểm tra điều kiện mở khóa đặc biệt cho Tier 4
             if (recipe.RequiresSpecialUnlock && !IsSpecialConditionUnlocked(recipe.UnlockConditionKey))
@@ -727,6 +841,44 @@ namespace Project_D.Minions
         public void SetDatabase(MinionDatabaseSO database)
         {
             _database = database;
+        }
+
+        public void HealAllMinions()
+        {
+            FindPlayer();
+            Vector3 fallbackPos = _playerTransform != null ? _playerTransform.position : Vector3.zero;
+            for (int i = 0; i < _activeMinions.Count; i++)
+            {
+                var m = _activeMinions[i];
+                if (m == null) continue;
+                Vector3 pos = m.gameObject.activeInHierarchy ? m.transform.position : fallbackPos;
+                m.Respawn(pos);
+            }
+            _respawnTasks.Clear();
+            OnMinionRosterChanged?.Invoke();
+        }
+
+        public void ClearAllMinions()
+        {
+            _respawnTasks.Clear();
+            for (int i = _activeMinions.Count - 1; i >= 0; i--)
+            {
+                var m = _activeMinions[i];
+                if (m != null)
+                {
+                    if (m.Data != null && m.Data.Prefab != null && PoolManager.Instance != null)
+                        PoolManager.Instance.ReturnToPool(m.Data.Prefab, m.gameObject);
+                    else
+                        Destroy(m.gameObject);
+                }
+            }
+            _activeMinions.Clear();
+            _assignedFollowOffsets.Clear();
+            _selectedCompanionLines.Clear();
+            _teamBonusAbilities.Clear();
+            OnCompanionLinesChanged?.Invoke();
+            OnAvailableMergesChanged?.Invoke();
+            OnMinionRosterChanged?.Invoke();
         }
     }
 }

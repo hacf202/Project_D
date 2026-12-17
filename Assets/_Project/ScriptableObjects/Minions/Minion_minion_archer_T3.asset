@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Minion_minion_archer_T3
   m_EditorClassIdentifier: Assembly-CSharp::Project_D.Minions.MinionDataSO
   _id: archer_t3
+  _companionLineId: archer
   _minionName: "\u0110\u1EB7c Nhi\u1EC7m B\xE3o Ti\u1EC5n"
   _description: "X\u1EA1 th\u1EE7 tinh nhu\u1EC7 v\u1EDBi nh\u1EEFng m\u0169i t\xEAn
     ch\xED m\u1EA1ng."
   _class: 1
   _tier: 3
-  _icon: {fileID: 949616242334035806, guid: c1932cfe4d06b0b4ab66f5dd6a254961, type: 3}
+  _icon: {fileID: 2824924231726727242, guid: 6181b9f4e2326bf47a2a22ce2fb5a648, type: 3}
   _maxHealth: 360
   _attackDamage: 65
   _attackRange: 7.5
@@ -27,7 +28,15 @@ MonoBehaviour:
   _aggroRange: 9.5
   _knockbackForce: 1.5
   _attackMethod: 1
-  _projectilePrefab: {fileID: 7604196078897748447, guid: 18c30da860c40d84890a1d083b8fb3d9, type: 3}
+  _sharedAttack: {fileID: 0}
+  _projectilePrefab: {fileID: 7604196078897748447, guid: e2effac2476c148458b7318a55723807, type: 3}
   _aoeRadius: 2
+  _attackVfxPrefab: {fileID: 0}
+  _attackVfxScale: 1
+  _attackImpactDelay: 0
+  _passiveAbilities:
+  - {fileID: 11400000, guid: 871b9fdbe664e3140890f21ee12d0756, type: 2}
+  - {fileID: 11400000, guid: 9ec59c362281e4844a638d806a87d6ac, type: 2}
+  - {fileID: 11400000, guid: 9a67126a2529e9248951375f3d03d2c2, type: 2}
   _respawnDuration: 10
-  _prefab: {fileID: 4353569848191176355, guid: 12213ed12c41f73409d65746e9f72d9e, type: 3}
+  _prefab: {fileID: 4353569848191176355, guid: 2061a24ce6532c04181adc56b77d8c2b, type: 3}

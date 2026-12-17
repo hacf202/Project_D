@@ -80,6 +80,8 @@ namespace Project_D.UI
         [SerializeField] private Color _minionAccentColor = new Color(0.14f, 0.42f, 0.26f, 1f);
         [SerializeField] private Color _passiveAccentColor = new Color(0.62f, 0.34f, 0.10f, 1f);
         [SerializeField] private Color _tabInactiveTextColor = new Color(0.94f, 0.90f, 0.82f, 1f);
+        [SerializeField] private Color _buffedStatColor = new Color(0.10f, 0.50f, 0.22f, 1f);
+        [SerializeField] private Color _debuffedStatColor = new Color(0.75f, 0.14f, 0.14f, 1f);
 
         private readonly List<RunStatsBuffRowItem> _buffRowPool = new List<RunStatsBuffRowItem>();
         private readonly List<TMP_Text> _dividerPool = new List<TMP_Text>();
@@ -293,13 +295,10 @@ namespace Project_D.UI
 
         public void Close()
         {
-            if (!_isOpen) return;
+            if (_modalRoot == null) return;
+            if (!_isOpen && !_modalRoot.activeSelf) return;
             _isOpen = false;
-
-            if (_modalRoot != null)
-            {
-                SubCanvasPanelUtility.SetVisible(_modalRoot, false, UILayerOrder.NORMAL_PANEL);
-            }
+            SubCanvasPanelUtility.SetVisible(_modalRoot, false, UILayerOrder.NORMAL_PANEL);
 
             if (PanelQueueManager.HasInstance)
             {
@@ -320,8 +319,7 @@ namespace Project_D.UI
         private void RefreshTriggerBadge()
         {
             if (_triggerText == null) return;
-            int buffCount = UpgradeManager.Instance != null ? UpgradeManager.Instance.CollectedBuffs.Count : 0;
-            _triggerText.text = buffCount > 0 ? $"Chỉ Số ({buffCount})" : "Chỉ Số";
+            _triggerText.text = "Chỉ Số";
         }
 
         private void RefreshCurrentView()
@@ -436,8 +434,8 @@ namespace Project_D.UI
                 heroName,
                 hero != null ? hero.ThemeColor : _heroAccentColor,
                 heroName,
-                $"Tier {tier} · {roleText} · Cấp {level} · Hạ {kills} quái",
-                $"Tuyệt chiêu: {skillName}");
+                $"Tier {tier} · {roleText}",
+                $"Cấp {level} · Hạ {kills} quái");
 
             int curHp = health != null ? health.CurrentHealth : 0;
             int maxHp = stats != null ? stats.MaxHealth : (health != null ? health.MaxHealth : 0);
@@ -461,21 +459,30 @@ namespace Project_D.UI
             float pickupRadius = stats != null ? stats.PickupRadius : 0f;
             float totalRegen = (stats != null ? stats.HealthRegen : 0f) + (abilityCtrl != null ? abilityCtrl.HealthRegenPerSecond : 0f);
 
-            SetStatTile(0, "Máu", $"{curHp} / {maxHp}", _offWhiteColor);
-            SetStatTile(1, "Sát Thương", $"{effectiveDmg}", _goldTextColor);
-            SetStatTile(2, "Tốc Độ Bắn", $"{effectiveRate:0.##}/s", _heroAccentColor);
-            SetStatTile(3, "Tốc Chạy", $"{moveSpeed:0.#}", _offWhiteColor);
-            SetStatTile(4, "Đạn / Loạt", $"{projCount}", _offWhiteColor);
-            SetStatTile(5, "Tầm Đánh", $"{attackRange:0.#}m", _offWhiteColor);
-            SetStatTile(6, "Tầm Hút", $"{pickupRadius:0.#}m", _offWhiteColor);
+            int baseMaxHp = stats != null ? stats.BaseMaxHealth : maxHp;
+            int baseDmg = (fallbackWpn != null ? fallbackWpn.Damage : 0) + (stats != null ? stats.BaseDamageBonus : 0);
+            float baseRate = (fallbackWpn != null ? fallbackWpn.FireRate : 1f) * (stats != null ? stats.BaseFireRateModifier : 1f);
+            float baseMove = stats != null ? stats.BaseMoveSpeed : moveSpeed;
+            int baseProj = (fallbackWpn != null ? fallbackWpn.ProjectilesPerShot : 1) + (stats != null ? stats.BaseProjectilesBonus : 0);
+            float baseRange = fallbackWpn != null ? fallbackWpn.Range : attackRange;
+            float basePickup = stats != null ? stats.BasePickupRadius : pickupRadius;
+            float baseRegen = stats != null ? stats.BaseHealthRegen : 0f;
+
+            SetStatTile(0, "Máu", $"{curHp}/{maxHp}", ResolveStatColor(maxHp, baseMaxHp));
+            SetStatTile(1, "Sát Thương", $"{effectiveDmg}", ResolveStatColor(effectiveDmg, baseDmg));
+            SetStatTile(2, "Tốc Độ Bắn", $"{effectiveRate:0.##}", ResolveStatColor(effectiveRate, baseRate));
+            SetStatTile(3, "Tốc Chạy", $"{moveSpeed:0.#}", ResolveStatColor(moveSpeed, baseMove));
+            SetStatTile(4, "Đạn / Loạt", $"{projCount}", ResolveStatColor(projCount, baseProj));
+            SetStatTile(5, "Tầm Đánh", $"{attackRange:0.#}m", ResolveStatColor(attackRange, baseRange));
+            SetStatTile(6, "Tầm Hút", $"{pickupRadius:0.#}m", ResolveStatColor(pickupRadius, basePickup));
 
             if (abilityCtrl != null && abilityCtrl.LifestealFraction > 0.001f)
             {
-                SetStatTile(7, "Hút Máu / Hồi", $"{Mathf.RoundToInt(abilityCtrl.LifestealFraction * 100f)}% | +{totalRegen:0.#}/s", _minionAccentColor);
+                SetStatTile(7, "Hút Máu / Hồi", $"{Mathf.RoundToInt(abilityCtrl.LifestealFraction * 100f)}% | +{totalRegen:0.#}/s", _buffedStatColor);
             }
             else
             {
-                SetStatTile(7, "Hồi Máu", $"+{totalRegen:0.##}/s", totalRegen > 0f ? _minionAccentColor : _mutedColor);
+                SetStatTile(7, "Hồi Máu", $"+{totalRegen:0.##}/s", ResolveStatColor(totalRegen, baseRegen));
             }
 
             PopulateHeroBuffList(abilityCtrl);
@@ -530,7 +537,7 @@ namespace Project_D.UI
 
             string attackTypeLabel = sampleData.AttackMethod == AttackMethod.Melee ? "Cận chiến" : "Tầm xa";
             string hpDisplay = sampleUnit != null && totalCount == 1 && sampleUnit.IsAlive
-                ? $"{sampleUnit.CurrentHealth} / {maxHp}"
+                ? $"{sampleUnit.CurrentHealth}/{maxHp}"
                 : $"{maxHp}";
 
             SetProfileStrip(
@@ -538,16 +545,16 @@ namespace Project_D.UI
                 sampleData.MinionName,
                 _minionAccentColor,
                 sampleData.MinionName,
-                $"{sampleData.Tier} · {sampleData.Class} ({attackTypeLabel}) · Sống {aliveCount}/{totalCount}",
-                sampleData.Description);
+                $"{sampleData.Tier} · {attackTypeLabel}",
+                $"Sống {aliveCount}/{totalCount} · {sampleData.Class}");
 
-            SetStatTile(0, "Máu", hpDisplay, _offWhiteColor);
-            SetStatTile(1, "Sát Thương", $"{dmg}", _goldTextColor);
-            SetStatTile(2, "Tốc Đánh", $"{atkSpd:0.##}/s", _minionAccentColor);
-            SetStatTile(3, "Tốc Chạy", $"{moveSpd:0.#}", _offWhiteColor);
+            SetStatTile(0, "Máu", hpDisplay, ResolveStatColor(maxHp, sampleData.MaxHealth));
+            SetStatTile(1, "Sát Thương", $"{dmg}", ResolveStatColor(dmg, sampleData.AttackDamage));
+            SetStatTile(2, "Tốc Đánh", $"{atkSpd:0.##}", ResolveStatColor(atkSpd, sampleData.AttackSpeed));
+            SetStatTile(3, "Tốc Chạy", $"{moveSpd:0.#}", ResolveStatColor(moveSpd, sampleData.MoveSpeed));
             SetStatTile(4, "Tầm Đánh", $"{sampleData.AttackRange:0.#}m", _offWhiteColor);
-            SetStatTile(5, "Hồi Sinh", $"{respawnDur:0.#}s", _offWhiteColor);
-            SetStatTile(6, "Số Lượng", $"{aliveCount} / {totalCount}", aliveCount > 0 ? _minionAccentColor : _mutedColor);
+            SetStatTile(5, "Hồi Sinh", $"{respawnDur:0.#}s", ResolveStatColor(sampleData.RespawnDuration, respawnDur));
+            SetStatTile(6, "Số Lượng", $"{aliveCount} / {totalCount}", aliveCount > 0 ? (aliveCount < totalCount ? _debuffedStatColor : _offWhiteColor) : _debuffedStatColor);
             SetStatTile(7, "Hút Quái Tối Đa", $"{aggroCap} mục tiêu", _offWhiteColor);
 
             PopulateCompanionBuffList(sampleData, unitAbilityCtrl, false);
@@ -560,23 +567,51 @@ namespace Project_D.UI
             var um = UpgradeManager.Instance;
             var buffs = um != null ? um.CollectedBuffs : null;
             int buffCount = buffs != null ? buffs.Count : 0;
+            var heroCtrl = HeroProgressionController.Instance;
 
             if (_buffSectionHeaderText != null)
             {
-                _buffSectionHeaderText.text = $"BUFF ĐÃ NHẬN TRONG RUN ({buffCount})";
+                _buffSectionHeaderText.text = "KỸ NĂNG NHÂN VẬT";
             }
 
             int rowIdx = 0;
             int divIdx = 0;
 
-            if (buffs != null)
+            // 1. Chiêu chủ động của Tướng (hiển thị live stat sát thương & hồi chiêu thực tế)
+            if (heroCtrl != null && heroCtrl.ActiveSpecialSkill != null)
             {
+                var skill = heroCtrl.ActiveSpecialSkill;
+                var stats = PlayerStats.Instance;
+                var weaponCtrl = WeaponController.Instance;
+                int weaponBaseDmg = weaponCtrl != null && weaponCtrl.WeaponData != null ? weaponCtrl.WeaponData.Damage : 15;
+                int bonusDmg = stats != null ? stats.DamageBonus : 0;
+                int liveSkillDmg = Mathf.Max(10, weaponBaseDmg + bonusDmg + (heroCtrl.CurrentTier * 6));
+                float rateMod = stats != null ? stats.FireRateModifier : 1f;
+                float liveCd = Mathf.Max(1.25f, heroCtrl.SpecialCooldownTotal / Mathf.Max(0.5f, rateMod));
+
+                Sprite skillIcon = heroCtrl.ActiveHero != null ? heroCtrl.ActiveHero.Portrait : null;
+                SpawnBuffRow(
+                    ref rowIdx,
+                    skillIcon,
+                    skill.AttackName,
+                    $"Sát thương: {liveSkillDmg} · Hồi: {liveCd:0.#}s · Tầm: {skill.TriggerRange:0.#}m",
+                    "CHỦ ĐỘNG",
+                    _heroAccentColor);
+            }
+
+            // 2. Chiêu bị động / Nội tại của Tướng
+            AppendRuntimeAbilityRows(abilityCtrl, null, null, null, ref rowIdx, ref divIdx);
+
+            // 3. Buff chung nhận trong Run
+            if (buffs != null && buffCount > 0)
+            {
+                SpawnDivider(ref divIdx, $"BUFF CHUNG TRONG RUN ({buffCount})");
                 for (int i = 0; i < buffs.Count; i++)
                 {
                     var rec = buffs[i];
                     if (rec == null) continue;
-                    string tag = rec.IsMinionBuff ? "ĐỘI LÍNH" : "TƯỚNG";
-                    Color accent = rec.IsMinionBuff ? _minionAccentColor : _heroAccentColor;
+                    string tag = rec.IsMinionBuff ? "ĐỘI LÍNH" : "CHUNG";
+                    Color accent = rec.IsMinionBuff ? _minionAccentColor : _passiveAccentColor;
                     SpawnBuffRow(
                         ref rowIdx,
                         rec.Icon,
@@ -587,11 +622,9 @@ namespace Project_D.UI
                 }
             }
 
-            AppendRuntimeAbilityRows(abilityCtrl, null, null, "NỘI TẠI TƯỚNG ĐANG KÍCH HOẠT", ref rowIdx, ref divIdx);
-
             if (_emptyStateText != null)
             {
-                _emptyStateText.text = "Chưa lấy buff nào trong lượt chơi này.";
+                _emptyStateText.text = "Chưa có kỹ năng hoặc buff nào trong lượt chơi này.";
                 _emptyStateText.gameObject.SetActive(rowIdx == 0);
             }
         }
@@ -615,9 +648,7 @@ namespace Project_D.UI
 
             if (_buffSectionHeaderText != null)
             {
-                _buffSectionHeaderText.text = isSlotEmpty
-                    ? "BUFF & NỘI TẠI LÍNH"
-                    : $"BUFF ĐỘI LÍNH ({minionBuffCount}) & NỘI TẠI";
+                _buffSectionHeaderText.text = "KỸ NĂNG LÍNH";
             }
 
             if (isSlotEmpty)
@@ -633,8 +664,19 @@ namespace Project_D.UI
             int rowIdx = 0;
             int divIdx = 0;
 
+            // 1. Kỹ năng & nội tại riêng của Lính
+            AppendRuntimeAbilityRows(
+                unitAbilityCtrl,
+                sampleData.PassiveAbilities,
+                mm != null ? mm.TeamBonusAbilities : null,
+                null,
+                ref rowIdx,
+                ref divIdx);
+
+            // 2. Buff chung đội lính trong Run
             if (buffs != null && minionBuffCount > 0)
             {
+                SpawnDivider(ref divIdx, $"BUFF CHUNG ĐỘI LÍNH ({minionBuffCount})");
                 for (int i = 0; i < buffs.Count; i++)
                 {
                     var rec = buffs[i];
@@ -668,14 +710,6 @@ namespace Project_D.UI
                 }
             }
 
-            AppendRuntimeAbilityRows(
-                unitAbilityCtrl,
-                sampleData.PassiveAbilities,
-                mm != null ? mm.TeamBonusAbilities : null,
-                "NỘI TẠI ĐANG KÍCH HOẠT",
-                ref rowIdx,
-                ref divIdx);
-
             if (_emptyStateText != null)
             {
                 _emptyStateText.text = "Chưa có buff đội lính hay nội tại nào cho đơn vị này.";
@@ -695,12 +729,15 @@ namespace Project_D.UI
 
             if (runtimeCtrl != null && runtimeCtrl.AbilityCount > 0)
             {
-                SpawnDivider(ref divIdx, $"{dividerHeading} ({runtimeCtrl.AbilityCount})");
+                if (!string.IsNullOrEmpty(dividerHeading))
+                {
+                    SpawnDivider(ref divIdx, $"{dividerHeading} ({runtimeCtrl.AbilityCount})");
+                }
                 for (int i = 0; i < runtimeCtrl.AbilityCount; i++)
                 {
                     PassiveAbilitySO ab = runtimeCtrl.GetAbilityAt(i);
                     if (ab == null || !_shownAbilityIds.Add(ab.AbilityId)) continue;
-                    SpawnBuffRow(ref rowIdx, ab.Icon, ab.DisplayName, ab.Description, "NỘI TẠI", _passiveAccentColor);
+                    SpawnBuffRow(ref rowIdx, ab.Icon, ab.DisplayName, FormatLiveAbilityDescription(ab, runtimeCtrl), "NỘI TẠI", _passiveAccentColor);
                 }
                 return;
             }
@@ -830,6 +867,30 @@ namespace Project_D.UI
                 _profileExtraText.gameObject.SetActive(!string.IsNullOrEmpty(extraLine));
                 _profileExtraText.text = extraLine;
             }
+        }
+
+        private Color ResolveStatColor(float current, float baseValue)
+        {
+            if (current > baseValue + 0.01f) return _buffedStatColor;
+            if (current < baseValue - 0.01f) return _debuffedStatColor;
+            return _offWhiteColor;
+        }
+
+        private static string FormatLiveAbilityDescription(PassiveAbilitySO ab, UnitAbilityController ctrl)
+        {
+            if (ab == null) return string.Empty;
+            string desc = ab.Description ?? string.Empty;
+            if (ctrl == null) return desc;
+
+            if (ctrl.TotalActiveShield > 0 && ab.DisplayName != null && ab.DisplayName.IndexOf("Khiên", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return $"{desc} (Lá chắn hiện tại: {ctrl.TotalActiveShield} HP)";
+            }
+            if (ctrl.HealthRegenPerSecond > 0f && ab.DisplayName != null && ab.DisplayName.IndexOf("Hồi", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return $"{desc} (Đang hồi: +{ctrl.HealthRegenPerSecond:0.#} HP/s)";
+            }
+            return desc;
         }
 
         private void SetStatTile(int idx, string label, string value, Color valueColor)
